@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mad Max Gym — Feature 06 Prototype (Ionic React Mobile App — Full 4-Role Parity)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #111827;
+      color: #0B0D11;
+    }
+    .font-mono-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .btn-tactile-royal {
+      background: linear-gradient(180deg, #3B82F6 0%, #2563EB 60%, #1D4ED8 100%);
+      border-top: 1px solid rgba(255, 255, 255, 0.30);
+      box-shadow: 0 2px 0 #1E3A8A, 0 4px 10px rgba(37, 99, 235, 0.25);
+      transition: all 75ms cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .btn-tactile-royal:active {
+      transform: translateY(2px);
+      box-shadow: 0 0 0 #1E3A8A, inset 0 2px 4px rgba(0, 0, 0, 0.35);
+    }
+    @keyframes scanLaser {
+      0%, 100% { top: 15%; }
+      50% { top: 82%; }
+    }
+    .laser-line {
+      position: absolute;
+      left: 10%;
+      right: 10%;
+      height: 2px;
+      background: #3B82F6;
+      box-shadow: 0 0 12px 2px rgba(59, 130, 246, 0.85);
+      animation: scanLaser 2.2s ease-in-out infinite;
+    }
+    /* Phone Chassis */
+    .phone-frame {
+      width: 390px;
+      height: 790px;
+      border-radius: 42px;
+      border: 10px solid #0B0D11;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.65), 0 0 0 2px #374151;
+      background: #F3F4F6;
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- TOP PROTOTYPE CONTROLLER BAR -->
+  <header class="bg-[#0B0D11] text-white border-b border-gray-800 px-4 py-2.5 sticky top-0 z-50 shadow-lg">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <img src="../../../assets/mad-max-icon.svg" alt="Mad Max Gym Icon" class="w-9 h-9 object-contain" />
+        <div>
+          <div class="text-xs font-bold uppercase tracking-wider text-blue-400">Feature 06 Interactive Mobile Prototype</div>
+          <div class="text-sm font-bold text-white">Ionic React (@ionic/react + Capacitor) — Full 4-Role Mobile Parity</div>
+        </div>
+      </div>
+
+      <!-- Mobile Role & Mode Switcher -->
+      <nav class="flex flex-wrap items-center gap-1.5 bg-gray-900 p-1 rounded-lg border border-gray-800">
+        <button onclick="setMobileRoleMode('MEMBER')" id="mode-MEMBER" class="px-3 py-1.5 rounded-md text-xs font-semibold transition bg-blue-600 text-white">
+          1. Gym Member App (4 Tabs)
+        </button>
+        <button onclick="setMobileRoleMode('OWNER')" id="mode-OWNER" class="px-3 py-1.5 rounded-md text-xs font-semibold transition text-gray-300 hover:text-white">
+          2. Gym Owner Mobile
+        </button>
+        <button onclick="setMobileRoleMode('STAFF')" id="mode-STAFF" class="px-3 py-1.5 rounded-md text-xs font-semibold transition text-gray-300 hover:text-white">
+          3. Front Desk Staff Mobile
+        </button>
+        <button onclick="setMobileRoleMode('ADMIN')" id="mode-ADMIN" class="px-3 py-1.5 rounded-md text-xs font-semibold transition text-gray-300 hover:text-white">
+          4. Administrator Mobile
+        </button>
+        <button onclick="setMobileRoleMode('AUTH')" id="mode-AUTH" class="px-3 py-1.5 rounded-md text-xs font-semibold transition text-gray-300 hover:text-white">
+          5. Mobile Register &amp; OTP
+        </button>
+      </nav>
+
+      <!-- Quick Mobile Sheet & Action Sheet Triggers -->
+      <div class="flex items-center gap-1.5">
+        <button onclick="openMobileAddMemberSheet('review')" class="px-2.5 py-1 rounded text-xs font-semibold bg-blue-600 text-white border border-blue-400">
+          Add Member + Review Sheet
+        </button>
+        <button onclick="openMobileActionSheet('Rafael Santos Mendoza', 'MEM-2026-0001', 'Active')" class="px-2.5 py-1 rounded text-xs font-semibold bg-amber-900/60 text-amber-300 border border-amber-700">
+          Kebab Action Sheet (⋮)
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN SHOWCASE CANVAS -->
+  <main class="flex-1 py-6 px-4 flex flex-col lg:flex-row items-center lg:items-start justify-center gap-8 max-w-7xl mx-auto w-full">
+
+    <!-- =================================================================== -->
+    <!-- INTERACTIVE IONIC REACT PHONE SIMULATOR (390x790)                   -->
+    <!-- =================================================================== -->
+    <div class="phone-frame shrink-0">
+
+      <!-- Mobile Status Bar -->
+      <div class="bg-[#0B0D11] text-white px-6 pt-2 pb-1.5 flex items-center justify-between text-[11px] font-mono-num select-none">
+        <span>9:41</span>
+        <div class="w-20 h-3.5 rounded-full bg-black border border-gray-800"></div>
+        <span>5G • 100%</span>
+      </div>
+
+      <!-- IonHeader Bar -->
+      <div class="bg-[#0B0D11] text-white px-4 py-3 border-b border-gray-800 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <img src="../../../assets/mad-max-icon.svg" alt="Mad Max Gym" class="w-7 h-7 object-contain" />
+          <div>
+            <div class="text-xs font-extrabold tracking-tight leading-none">MAD MAX <span class="text-blue-500">GYM</span></div>
+            <div id="phone-role-label" class="text-[10px] text-blue-400 font-semibold mt-0.5">Gym Member Portal</div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <!-- Owner Notification Bell in Mobile Header (Visible for Owner/Admin) -->
+          <button id="phone-notif-bell" onclick="openMobileSheet('sheet-notifications')" class="hidden relative p-1.5 rounded-xl bg-gray-900 border border-gray-700 text-white">
+            <svg class="w-4 h-4 text-blue-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <span class="absolute -top-1 -right-1 px-1 rounded-full text-[9px] font-mono-num font-extrabold bg-blue-600 text-white">4</span>
+          </button>
+          <span id="phone-role-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-950 text-emerald-300 border border-emerald-700">
+            Gym Member
+          </span>
+        </div>
+      </div>
+
+      <!-- In-Phone Toast Banner -->
+      <div id="phone-toast" class="hidden bg-[#0B0D11] text-white px-4 py-2.5 text-xs font-medium border-b-2 border-blue-500 flex items-center justify-between">
+        <span id="phone-toast-msg">Action completed.</span>
+        <button onclick="document.getElementById('phone-toast').classList.add('hidden')" class="text-gray-400 font-bold ml-2">✕</button>
+      </div>
+
+      <!-- =============================================================== -->
+      <!-- ION-CONTENT SCROLLABLE VIEWPORT                                 -->
+      <!-- =============================================================== -->
+      <div class="flex-1 overflow-y-auto p-4 space-y-4 bg-[#F3F4F6]">
+
+        <!-- ------------------------------------------------------------- -->
+        <!-- MEMBER TAB 1: MY PASS (Personal Member QR Pass & Countdown)   -->
+        <!-- ------------------------------------------------------------- -->
+        <div id="mtab-pass" class="space-y-4">
+          <div class="bg-[#0B0D11] text-white rounded-2xl p-5 shadow-lg border border-gray-800 text-center space-y-3.5">
+            <div class="flex items-center justify-between border-b border-gray-800 pb-2.5">
+              <img src="../../../assets/mad-max-logo.svg" alt="Mad Max Gym" class="h-7 w-auto bg-white/95 px-2 py-0.5 rounded-md" />
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-950 text-emerald-300 border border-emerald-700">Active</span>
+            </div>
+
+            <div>
+              <div class="text-base font-extrabold">Rafael Santos Mendoza</div>
+              <div class="font-mono-num text-xs text-blue-400 font-bold">MEM-2026-0001</div>
+            </div>
+
+            <!-- Scannable SVG QR Pass -->
+            <div class="inline-block bg-white p-3.5 rounded-2xl border-4 border-blue-600 shadow">
+              <svg class="w-40 h-40 text-[#0B0D11]" viewBox="0 0 100 100" shape-rendering="crispEdges">
+                <rect width="100" height="100" fill="#FFFFFF"/>
+                <path fill="#0B0D11" d="M10,10 h24 v24 h-24 z M14,14 v16 h16 v-16 z M18,18 h8 v8 h-8 z"/>
+                <path fill="#0B0D11" d="M66,10 h24 v24 h-24 z M70,14 v16 h16 v-16 z M74,18 h8 v8 h-8 z"/>
+                <path fill="#0B0D11" d="M10,66 h24 v24 h-24 z M14,70 v16 h16 v-16 z M18,74 h8 v8 h-8 z"/>
+                <path fill="#0B0D11" d="M38,14 h4 v8 h-4 z M46,10 h8 v4 h-8 z M58,18 h4 v12 h-4 z M38,30 h12 v4 h-12 z M54,34 h8 v8 h-8 z M14,42 h16 v4 h-16 z M38,42 h8 v8 h-8 z M50,50 h12 v4 h-12 z M70,42 h16 v4 h-16 z M78,50 h8 v12 h-8 z M42,62 h12 v4 h-12 z M62,66 h16 v4 h-16 z M38,74 h8 v12 h-8 z M54,78 h12 v8 h-12 z M74,74 h12 v12 h-12 z"/>
+              </svg>
+            </div>
+
+            <!-- Validity Progress -->
+            <div class="text-left bg-gray-900 rounded-xl p-3 border border-gray-800 space-y-1.5">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-bold text-white">Month Access (30 Days)</span>
+                <span class="font-mono-num font-extrabold text-blue-400">24 Days Left</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-gray-800 overflow-hidden">
+                <div class="h-full bg-blue-600 rounded-full" style="width: 80%;"></div>
+              </div>
+              <div class="text-[10px] font-mono-num text-gray-400">Valid: Nov 16, 2026 → Dec 15, 2026</div>
+            </div>
+          </div>
+
+          <button onclick="selectMemberTab('scan')" class="w-full py-3.5 rounded-xl text-white font-bold text-xs btn-tactile-royal flex items-center justify-center gap-2">
+            <span>Scan Gym Venue QR Poster Instead →</span>
+          </button>
+        </div>
+
+        <!-- ------------------------------------------------------------- -->
+        <!-- MEMBER TAB 2: SCAN GYM VENUE QR CAMERA (Direction 2)          -->
+        <!-- ------------------------------------------------------------- -->
+        <div id="mtab-scan" class="hidden space-y-4">
+          <div class="bg-white border border-gray-300 rounded-2xl p-4 shadow-sm space-y-3">
+            <div class="text-xs font-bold uppercase tracking-wider text-blue-600">Self Check-In (Scanned Gym QR)</div>
+            <h3 class="text-base font-bold text-[#0B0D11]">Point Camera at Entrance QR Poster</h3>
+
+            <div class="relative h-52 rounded-2xl bg-[#0B0D11] border-2 border-blue-600 flex flex-col items-center justify-center overflow-hidden">
+              <div class="laser-line"></div>
+              <img src="../../../assets/mad-max-badge.svg" alt="Seal" class="w-12 h-12 mb-2" />
+              <span class="text-xs font-bold text-white">Align Gym Venue QR Poster</span>
+              <span class="text-[10px] font-mono-num text-blue-400 mt-0.5">Capacitor Camera Scanner Active</span>
+            </div>
+
+            <div id="mob-scan-result" class="rounded-xl p-3 bg-emerald-50 border border-emerald-400 text-emerald-950 text-xs">
+              <div class="font-extrabold text-emerald-800">✓ Access Granted</div>
+              <div class="mt-0.5">Checked in at 10:18 AM • Month Access (24 Days Left)</div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="simulateMobileVenueScan('GRANTED')" class="py-2.5 rounded-xl text-white font-bold text-xs btn-tactile-royal">
+                Simulate Valid Scan
+              </button>
+              <button onclick="simulateMobileVenueScan('COOLDOWN')" class="py-2.5 rounded-xl bg-amber-50 text-amber-900 border border-amber-300 font-bold text-xs">
+                5-Min Cooldown
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ------------------------------------------------------------- -->
+        <!-- MEMBER TAB 3: BROWSE & REQUEST PLANS                          -->
+        <!-- ------------------------------------------------------------- -->
+        <div id="mtab-plans" class="hidden space-y-3">
+          <div class="bg-blue-50 border border-blue-300 rounded-xl p-3 text-xs text-blue-950">
+            <strong>Early Renewal Date-Stacking:</strong> Any requested plan stacks onto your remaining 24 active days upon front-desk payment.
+          </div>
+
+          <div class="bg-white border border-gray-300 rounded-2xl p-4 shadow-sm flex items-center justify-between">
+            <div>
+              <span class="px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-mono-num text-[10px] font-bold">1 Day</span>
+              <div class="font-bold text-sm text-[#0B0D11] mt-1">Day Access</div>
+              <div class="font-mono-num font-extrabold text-base text-blue-600">₱150.00</div>
+            </div>
+            <button onclick="showPhoneToast('Requested Day Access (₱150.00). Gym Owner notified!')" class="px-3.5 py-2 rounded-xl text-white font-bold text-xs btn-tactile-royal">
+              Request
+            </button>
+          </div>
+
+          <div class="bg-white border border-gray-300 rounded-2xl p-4 shadow-sm flex items-center justify-between">
+            <div>
+              <span class="px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-mono-num text-[10px] font-bold">7 Days</span>
+              <div class="font-bold text-sm text-[#0B0D11] mt-1">Week Access</div>
+              <div class="font-mono-num font-extrabold text-base text-blue-600">₱500.00</div>
+            </div>
+            <button onclick="showPhoneToast('Requested Week Access (₱500.00). Gym Owner notified!')" class="px-3.5 py-2 rounded-xl text-white font-bold text-xs btn-tactile-royal">
+              Request
+            </button>
+          </div>
+
+          <div class="bg-white border-2 border-blue-600 rounded-2xl p-4 shadow-sm flex items-center justify-between">
+            <div>
+              <span class="px-2 py-0.5 rounded bg-blue-600 text-white font-mono-num text-[10px] font-bold">30 Days • Popular</span>
+              <div class="font-bold text-sm text-[#0B0D11] mt-1">Month Access</div>
+              <div class="font-mono-num font-extrabold text-base text-blue-600">₱1,500.00</div>
+            </div>
+            <button onclick="showPhoneToast('Requested Month Access renewal (₱1,500.00). Gym Owner notified!')" class="px-3.5 py-2 rounded-xl text-white font-bold text-xs btn-tactile-royal">
+              Renew
+            </button>
+          </div>
+
+          <div class="bg-white border border-gray-300 rounded-2xl p-4 shadow-sm flex items-center justify-between">
+            <div>
+              <span class="px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-mono-num text-[10px] font-bold">90 Days</span>
+              <div class="font-bold text-sm text-[#0B0D11] mt-1">90-Days Access</div>
+              <div class="font-mono-num font-extrabold text-base text-blue-600">₱4,000.00</div>
+            </div>
+            <button onclick="showPhoneToast('Requested 90-Days Access (₱4,000.00). Gym Owner notified!')" class="px-3.5 py-2 rounded-xl text-white font-bold text-xs btn-tactile-royal">
+              Request
+            </button>
+          </div>
+        </div>
+
+        <!-- ------------------------------------------------------------- -->
+        <!-- MEMBER TAB 4: PROFILE & ATTENDANCE HISTORY                    -->
+        <!-- ------------------------------------------------------------- -->
+        <div id="mtab-profile" class="hidden space-y-3">
+          <div class="bg-white border border-gray-300 rounded-2xl p-4 shadow-sm space-y-3">
+            <div class="text-xs font-bold uppercase tracking-wider text-gray-500">My Profile (Structured Name Fields)</div>
+            <div class="grid grid-cols-3 gap-2 text-xs">
+              <div>
+                <label class="text-[10px] text-gray-500 font-semibold">First Name *</label>
+                <input type="text" value="Rafael" class="w-full px-2.5 py-1.5 rounded-lg border border-gray-300 text-xs mt-0.5" />
+              </div>
+              <div>
+                <label class="text-[10px] text-gray-500 font-semibold">Middle (Opt)</label>
+                <input type="text" value="Santos" class="w-full px-2.5 py-1.5 rounded-lg border border-gray-300 text-xs mt-0.5" />
+              </div>
+              <div>
+                <label class="text-[10px] text-gray-500 font-semibold">Last Name *</label>
+                <input type="text" value="Mendoza" class="w-full px-2.5 py-1.5 rounded-lg border border-gray-300 text-xs mt-0.5" />
+              </div>
+            </div>
+            <button onclick="showPhoneToast('Profile updated successfully.')" class="w-full py-2.5 rounded-xl text-white font-bold text-xs btn-tactile-royal">
+              Save Profile Changes
+            </button>
+          </div>
+
+          <div class="bg-white border border-gray-300 rounded-2xl p-4 shadow-sm space-y-2 text-xs">
+            <div class="font-bold text-[#0B0D11]">Recent QR Check-Ins</div>
+            <div class="py-2 border-b border-gray-100 flex justify-between">
+              <span>Self Check-In (Scanned Gym QR)</span>
+              <span class="font-mono-num text-gray-500">Today, 10:18 AM</span>
+            </div>
+            <div class="py-2 flex justify-between">
+              <span>Scanned by Staff (Member QR)</span>
+              <span class="font-mono-num text-gray-500">Yesterday, 6:12 PM</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ------------------------------------------------------------- -->
+        <!-- BACKOFFICE TAB 1: MOBILE DASHBOARD (Owner & Admin)            -->
+        <!-- ------------------------------------------------------------- -->
+        <div id="btab-dashboard" class="hidden space-y-3.5">
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="bg-white border border-gray-300 rounded-xl p-3 shadow-sm">
+              <div class="text-[11px] text-gray-500 font-semibold">Active Members</div>
+              <div class="text-xl font-extrabold font-mono-num text-emerald-700 mt-0.5">148</div>
+            </div>
+            <div class="bg-blue-50 border border-blue-300 rounded-xl p-3 shadow-sm">
+              <div class="text-[11px] text-blue-800 font-bold">Pending Requests</div>
+              <div class="text-xl font-extrabold font-mono-num text-blue-600 mt-0.5">3</div>
+            </div>
+            <div class="bg-white border border-gray-300 rounded-xl p-3 shadow-sm">
+              <div class="text-[11px] text-gray-500 font-semibold">Today QR Scans</div>
+              <div class="text-xl font-extrabold font-mono-num text-[#0B0D11] mt-0.5">34</div>
+            </div>
+            <div class="bg-amber-50 border border-amber-300 rounded-xl p-3 shadow-sm">
+              <div class="text-[11px] text-amber-900 font-bold">Expiring (≤3d)</div>
+              <div class="text-xl font-extrabold font-mono-num text-amber-700 mt-0.5">5</div>
+            </div>
+          </div>
+
+          <!-- Action Required Cards with Trailing Kebab (⋮) Next to Name -->
+          <div class="bg-white border border-gray-300 rounded-2xl p-3.5 shadow-sm space-y-2.5">
+            <div class="text-xs font-bold text-[#0B0D11]">Action Required (Tap ⋮ Next to Name)</div>
+
+            <div class="p-3 rounded-xl bg-blue-50/50 border border-blue-200 space-y-1">
+              <div class="flex items-center justify-between">
+                <div>
+                  <div class="text-xs font-bold text-[#0B0D11]">Gabriel Lim</div>
+                  <div class="font-mono-num text-[11px] text-blue-600 font-semibold">MEM-2026-0002</div>
+                </div>
+                <button onclick="openMobileActionSheet('Gabriel Lim', 'MEM-2026-0002', 'Pending Approval')" class="w-8 h-8 rounded-lg bg-white border border-gray-300 flex items-center justify-center text-gray-700">
+                  ⋮
+                </button>
+              </div>
+              <div class="flex items-center justify-between text-[11px] pt-1">
+                <span>Requested: <strong>90-Days Access (₱4,000)</strong></span>
+                <span class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 font-bold">Pending Approval</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ------------------------------------------------------------- -->
+        <!-- BACKOFFICE TAB 2: MOBILE MEMBERS DIRECTORY                    -->
+        <!-- ------------------------------------------------------------- -->
+        <div id="btab-members" class="hidden space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <input type="text" placeholder="Search member name or MEM-2026..." class="flex-1 px-3 py-2 rounded-xl border border-gray-300 text-xs bg-white" />
+            <button onclick="openMobileAddMemberSheet('step1')" class="px-3.5 py-2 rounded-xl text-white font-bold text-xs btn-tactile-royal shrink-0">
+              + Add Member
+            </button>
+          </div>
+
+          <!-- Mobile Member Cards (Trailing ⋮ Next to Name per UD-015 & UD-025) -->
+          <div class="bg-white border border-gray-300 rounded-2xl p-3.5 shadow-sm space-y-1.5">
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="text-sm font-bold text-[#0B0D11]">Rafael Santos Mendoza</div>
+                <div class="font-mono-num text-xs text-blue-600 font-semibold">MEM-2026-0001 • 09178841209</div>
+              </div>
+              <button onclick="openMobileActionSheet('Rafael Santos Mendoza', 'MEM-2026-0001', 'Active')" class="w-8 h-8 rounded-lg border border-gray-200 hover:bg-gray-100 flex items-center justify-center font-bold text-gray-700">
+                ⋮
+              </button>
+            </div>
+            <div class="flex items-center justify-between text-xs pt-1 border-t border-gray-100">
+              <span class="text-gray-600">Month Access • <strong>24 Days Left</strong></span>
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800">Active</span>
+            </div>
+          </div>
+
+          <div class="bg-white border border-gray-300 rounded-2xl p-3.5 shadow-sm space-y-1.5">
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="text-sm font-bold text-[#0B0D11]">Gabriel Lim</div>
+                <div class="font-mono-num text-xs text-blue-600 font-semibold">MEM-2026-0002 • 09182239401</div>
+              </div>
+              <button onclick="openMobileActionSheet('Gabriel Lim', 'MEM-2026-0002', 'Pending Approval')" class="w-8 h-8 rounded-lg border border-gray-200 hover:bg-gray-100 flex items-center justify-center font-bold text-gray-700">
+                ⋮
+              </button>
+            </div>
+            <div class="flex items-center justify-between text-xs pt-1 border-t border-gray-100">
+              <span class="text-blue-700 font-semibold">Requested: 90-Days Access (₱4,000)</span>
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-100 text-blue-800">Pending Approval</span>
+            </div>
+          </div>
+
+          <div class="bg-white border border-gray-300 rounded-2xl p-3.5 shadow-sm space-y-1.5">
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="text-sm font-bold text-[#0B0D11]">Elena Marie Cruz</div>
+                <div class="font-mono-num text-xs text-blue-600 font-semibold">MEM-2026-0004 • 09194481023</div>
+              </div>
+              <button onclick="openMobileActionSheet('Elena Marie Cruz', 'MEM-2026-0004', 'Frozen')" class="w-8 h-8 rounded-lg border border-gray-200 hover:bg-gray-100 flex items-center justify-center font-bold text-gray-700">
+                ⋮
+              </button>
+            </div>
+            <div class="flex items-center justify-between text-xs pt-1 border-t border-gray-100">
+              <span class="text-amber-800">Hold: Medical or Injury Recovery</span>
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800">Frozen</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ------------------------------------------------------------- -->
+        <!-- BACKOFFICE TAB 3: STAFF MOBILE QR SCANNER (Direction 1)       -->
+        <!-- ------------------------------------------------------------- -->
+        <div id="btab-scanner" class="hidden space-y-3.5">
+          <div class="bg-[#0B0D11] text-white rounded-2xl p-4 space-y-3 border border-gray-800">
+            <div class="text-xs font-bold uppercase tracking-wider text-blue-400">Direction 1: Scan Member QR Pass</div>
+            <div class="relative h-44 rounded-xl bg-gray-900 border-2 border-dashed border-blue-500 flex flex-col items-center justify-center overflow-hidden">
+              <div class="laser-line"></div>
+              <span class="text-xs font-bold text-white">Scan Arriving Member's QR Code</span>
+              <span class="text-[10px] font-mono-num text-gray-400 mt-0.5">MEM-YYYY-XXXX</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="showPhoneToast('Access Granted: Rafael Santos Mendoza (24 Days Left)')" class="py-2.5 rounded-xl text-white font-bold text-xs btn-tactile-royal">
+                Simulate Valid Scan
+              </button>
+              <button onclick="showPhoneToast('Denied — Membership Expired: Marco Villanueva')" class="py-2.5 rounded-xl bg-rose-950 text-rose-300 border border-rose-700 font-bold text-xs">
+                Simulate Expired
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-white border border-gray-300 rounded-2xl p-3.5 space-y-2 text-xs">
+            <div class="font-bold text-[#0B0D11]">Quick Front-Desk Lookup Fallback</div>
+            <input type="text" placeholder="Type member name or phone if battery died..." class="w-full px-3 py-2 rounded-lg border border-gray-300 text-xs" />
+          </div>
+        </div>
+
+        <!-- ------------------------------------------------------------- -->
+        <!-- BACKOFFICE TAB 4: MORE MENU (Plans, Staff, Settings)          -->
+        <!-- ------------------------------------------------------------- -->
+        <div id="btab-more" class="hidden space-y-2.5 text-xs">
+          <div class="bg-white border border-gray-300 rounded-2xl divide-y divide-gray-200 overflow-hidden shadow-sm">
+            <button onclick="showPhoneToast('Opened Membership Plans Catalog (Day, Week, Month, 90-Days Access)')" class="w-full p-3.5 text-left font-bold text-[#0B0D11] hover:bg-blue-50 flex justify-between">
+              <span>Membership Plans</span>
+              <span class="text-blue-600">→</span>
+            </button>
+            <button id="mob-menu-staff" onclick="showPhoneToast('Opened Staff Management')" class="w-full p-3.5 text-left font-bold text-[#0B0D11] hover:bg-blue-50 flex justify-between">
+              <span>Staff Management</span>
+              <span class="text-blue-600">→</span>
+            </button>
+            <button id="mob-menu-settings" onclick="showPhoneToast('Opened Gym Profile & Static Venue QR Settings')" class="w-full p-3.5 text-left font-bold text-[#0B0D11] hover:bg-blue-50 flex justify-between">
+              <span>Gym Profile &amp; Venue QR Settings</span>
+              <span class="text-blue-600">→</span>
+            </button>
+            <button id="mob-menu-audit" onclick="showPhoneToast('Opened Administrator System Audit Logs')" class="hidden w-full p-3.5 text-left font-bold text-purple-800 bg-purple-50/50 hover:bg-purple-100 flex justify-between">
+              <span>System Audit Logs (Administrator Only)</span>
+              <span>→</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- ------------------------------------------------------------- -->
+        <!-- MOBILE PUBLIC REGISTRATION & 6-DIGIT EMAIL OTP VIEW           -->
+        <!-- ------------------------------------------------------------- -->
+        <div id="mtab-auth" class="hidden space-y-3">
+          <div class="bg-white border border-gray-300 rounded-2xl p-4 shadow-sm space-y-3">
+            <div class="text-xs font-bold uppercase tracking-wider text-blue-600">Public Member Registration (/register)</div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="text-[10px] font-semibold text-gray-700">First Name *</label>
+                <input type="text" value="Rafael" class="w-full px-2.5 py-2 rounded-lg border border-gray-300 text-xs mt-0.5" />
+              </div>
+              <div>
+                <label class="text-[10px] font-semibold text-gray-700">Middle (Opt)</label>
+                <input type="text" value="Santos" class="w-full px-2.5 py-2 rounded-lg border border-gray-300 text-xs mt-0.5" />
+              </div>
+              <div class="col-span-2">
+                <label class="text-[10px] font-semibold text-gray-700">Last Name *</label>
+                <input type="text" value="Mendoza" class="w-full px-2.5 py-2 rounded-lg border border-gray-300 text-xs mt-0.5" />
+              </div>
+            </div>
+            <div>
+              <label class="text-[10px] font-semibold text-gray-700">6-Digit Email SMTP OTP Code *</label>
+              <div class="flex justify-between gap-1.5 mt-1">
+                <input type="text" value="6" class="w-10 h-11 text-center font-mono-num font-extrabold text-base rounded-lg border-2 border-blue-600 bg-blue-50/40" />
+                <input type="text" value="3" class="w-10 h-11 text-center font-mono-num font-extrabold text-base rounded-lg border-2 border-blue-600 bg-blue-50/40" />
+                <input type="text" value="2" class="w-10 h-11 text-center font-mono-num font-extrabold text-base rounded-lg border-2 border-blue-600 bg-blue-50/40" />
+                <input type="text" value="1" class="w-10 h-11 text-center font-mono-num font-extrabold text-base rounded-lg border-2 border-blue-600 bg-blue-50/40" />
+                <input type="text" value="7" class="w-10 h-11 text-center font-mono-num font-extrabold text-base rounded-lg border-2 border-blue-600 bg-blue-50/40" />
+                <input type="text" value="8" class="w-10 h-11 text-center font-mono-num font-extrabold text-base rounded-lg border-2 border-blue-600 bg-blue-50/40" />
+              </div>
+            </div>
+            <button onclick="setMobileRoleMode('MEMBER'); showPhoneToast('Email OTP Verified! Welcome to Mad Max Gym.')" class="w-full py-3 rounded-xl text-white font-bold text-xs btn-tactile-royal">
+              Verify 6-Digit OTP &amp; Enter App
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- =============================================================== -->
+      <!-- ION-TAB-BAR: ROLE-ADAPTIVE BOTTOM NAVIGATION (UD-025)           -->
+      <!-- =============================================================== -->
+      <!-- Member 4-Tab Bottom Bar -->
+      <div id="member-tab-bar" class="bg-[#0B0D11] text-white border-t border-gray-800 px-2 py-2 grid grid-cols-4 gap-1 text-[10px] font-semibold">
+        <button onclick="selectMemberTab('pass')" id="mtbtn-pass" class="py-1.5 rounded-xl bg-blue-600 text-white flex flex-col items-center gap-0.5">
+          <span>My Pass</span>
+        </button>
+        <button onclick="selectMemberTab('scan')" id="mtbtn-scan" class="py-1.5 rounded-xl text-gray-400 flex flex-col items-center gap-0.5">
+          <span>Scan Gym QR</span>
+        </button>
+        <button onclick="selectMemberTab('plans')" id="mtbtn-plans" class="py-1.5 rounded-xl text-gray-400 flex flex-col items-center gap-0.5">
+          <span>Plans</span>
+        </button>
+        <button onclick="selectMemberTab('profile')" id="mtbtn-profile" class="py-1.5 rounded-xl text-gray-400 flex flex-col items-center gap-0.5">
+          <span>Profile</span>
+        </button>
+      </div>
+
+      <!-- Backoffice 4-Tab Bottom Bar (Admin / Owner / Staff) -->
+      <div id="backoffice-tab-bar" class="hidden bg-[#0B0D11] text-white border-t border-gray-800 px-2 py-2 grid grid-cols-4 gap-1 text-[10px] font-semibold">
+        <button onclick="selectBackofficeTab('dashboard')" id="btbtn-dashboard" class="py-1.5 rounded-xl bg-blue-600 text-white flex flex-col items-center gap-0.5">
+          <span>Dashboard</span>
+        </button>
+        <button onclick="selectBackofficeTab('members')" id="btbtn-members" class="py-1.5 rounded-xl text-gray-400 flex flex-col items-center gap-0.5">
+          <span>Members</span>
+        </button>
+        <button onclick="selectBackofficeTab('scanner')" id="btbtn-scanner" class="py-1.5 rounded-xl text-gray-400 flex flex-col items-center gap-0.5">
+          <span>QR Scanner</span>
+        </button>
+        <button onclick="selectBackofficeTab('more')" id="btbtn-more" class="py-1.5 rounded-xl text-gray-400 flex flex-col items-center gap-0.5">
+          <span>More</span>
+        </button>
+      </div>
+
+      <!-- =============================================================== -->
+      <!-- OVERLAY 1: MOBILE BOTTOM ACTION SHEET (IonActionSheet — UD-025) -->
+      <!-- Triggered by tapping ⋮ next to Name on any mobile card          -->
+      <!-- =============================================================== -->
+      <div id="sheet-action-kebab" class="hidden absolute inset-0 z-40 bg-black/60 flex flex-col justify-end">
+        <div class="bg-white rounded-t-3xl p-5 space-y-2 shadow-2xl">
+          <div class="pb-2 border-b border-gray-200 flex items-center justify-between">
+            <div>
+              <div id="as-member-name" class="text-sm font-extrabold text-[#0B0D11]">Rafael Santos Mendoza</div>
+              <div id="as-member-sub" class="text-xs font-mono-num text-blue-600 font-semibold">MEM-2026-0001 • Active</div>
+            </div>
+            <button onclick="closeMobileSheet('sheet-action-kebab')" class="text-gray-400 font-bold">✕</button>
+          </div>
+
+          <button onclick="closeMobileSheet('sheet-action-kebab'); showPhoneToast('Approved pending plan request!');" class="w-full py-2.5 px-3.5 rounded-xl bg-blue-50 text-blue-700 font-bold text-xs text-left">
+            ✓ Approve Pending Request
+          </button>
+          <button onclick="closeMobileSheet('sheet-action-kebab'); showPhoneToast('Opened Date-Stacked Plan Renewal Sheet.');" class="w-full py-2.5 px-3.5 rounded-xl hover:bg-gray-100 text-gray-800 font-semibold text-xs text-left">
+            Enroll / Renew Membership Plan
+          </button>
+          <button onclick="closeMobileSheet('sheet-action-kebab'); openMobileSheet('sheet-freeze');" class="w-full py-2.5 px-3.5 rounded-xl hover:bg-amber-50 text-amber-800 font-semibold text-xs text-left">
+            Freeze Membership (Select Reason Dropdown)
+          </button>
+          <button onclick="closeMobileSheet('sheet-action-kebab')" class="w-full py-2.5 rounded-xl bg-gray-100 text-gray-700 font-bold text-xs text-center mt-2">
+            Cancel
+          </button>
+        </div>
+      </div>
+
+      <!-- =============================================================== -->
+      <!-- OVERLAY 2: SLIDE-UP ADD MEMBER + STEP 2 REVIEW SHEET (UD-021)   -->
+      <!-- =============================================================== -->
+      <div id="sheet-add-member" class="hidden absolute inset-0 z-40 bg-white flex flex-col justify-between">
+        <div class="bg-[#0B0D11] text-white px-4 py-3.5 flex items-center justify-between">
+          <div>
+            <div id="mob-add-step-badge" class="text-[10px] font-mono-num font-bold text-blue-400">STEP 1 OF 2: DETAILS</div>
+            <h4 class="text-sm font-bold">Add Walk-In Member</h4>
+          </div>
+          <button onclick="closeMobileSheet('sheet-add-member')" class="text-gray-400 font-bold">✕</button>
+        </div>
+
+        <!-- Step 1: Enter Details -->
+        <div id="mob-add-step-1" class="p-4 overflow-y-auto space-y-3 flex-1 text-xs">
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="font-semibold text-gray-700">First Name *</label>
+              <input id="m-first" type="text" value="Carlos" class="w-full px-3 py-2 rounded-lg border border-gray-300 mt-1" />
+            </div>
+            <div>
+              <label class="font-semibold text-gray-700">Middle Name (Opt)</label>
+              <input id="m-mid" type="text" value="Diaz" class="w-full px-3 py-2 rounded-lg border border-gray-300 mt-1" />
+            </div>
+            <div class="col-span-2">
+              <label class="font-semibold text-gray-700">Last Name *</label>
+              <input id="m-last" type="text" value="Soriano" class="w-full px-3 py-2 rounded-lg border border-gray-300 mt-1" />
+            </div>
+          </div>
+          <div>
+            <label class="font-semibold text-gray-700">Mobile Phone Number *</label>
+            <input id="m-phone" type="text" value="09175509182" class="w-full px-3 py-2 rounded-lg border border-gray-300 font-mono-num mt-1" />
+          </div>
+          <div>
+            <label class="font-semibold text-gray-700">Initial Membership Plan *</label>
+            <select id="m-plan" class="w-full px-3 py-2 rounded-lg border border-gray-300 bg-white font-semibold mt-1">
+              <option value="Month Access (30 Days — ₱1,500.00)">Month Access — 30 Days (₱1,500.00)</option>
+              <option value="Week Access (7 Days — ₱500.00)">Week Access — 7 Days (₱500.00)</option>
+              <option value="Day Access (1 Day — ₱150.00)">Day Access — 1 Day (₱150.00)</option>
+              <option value="90-Days Access (90 Days — ₱4,000.00)">90-Days Access — 90 Days (₱4,000.00)</option>
+            </select>
+          </div>
+          <button onclick="openMobileAddMemberSheet('review')" class="w-full py-3 rounded-xl text-white font-bold text-xs btn-tactile-royal mt-2">
+            Proceed to Review Before Activating →
+          </button>
+        </div>
+
+        <!-- Step 2: Review & Confirm Before Activating (UD-021) -->
+        <div id="mob-add-step-2" class="hidden p-4 overflow-y-auto space-y-3 flex-1 text-xs bg-gray-50">
+          <div class="p-3 rounded-xl bg-blue-50 border border-blue-200 text-blue-950">
+            <strong>Review Before Activating:</strong> Verify member details and plan validity before confirming.
+          </div>
+
+          <div class="bg-white border border-gray-300 rounded-xl p-3.5 space-y-1.5">
+            <div class="text-[10px] font-bold uppercase text-gray-400">1. Member Identity &amp; Contact</div>
+            <div class="text-sm font-extrabold text-[#0B0D11]">Carlos Diaz Soriano</div>
+            <div class="text-gray-600">First: Carlos • Middle: Diaz • Last: Soriano</div>
+            <div class="font-mono-num font-bold text-gray-800">Phone: 09175509182 • Gender: Male</div>
+          </div>
+
+          <div class="bg-[#0B0D11] text-white rounded-xl p-3.5 space-y-2">
+            <div class="text-[10px] font-bold uppercase text-blue-400">2. Selected Plan &amp; 12% VAT Breakdown</div>
+            <div class="text-sm font-extrabold">Month Access (30 Days)</div>
+            <div class="font-mono-num text-emerald-400 text-[11px]">Valid: Nov 22, 2026 → Dec 21, 2026</div>
+            <div class="pt-1 border-t border-gray-800 flex justify-between font-mono-num">
+              <span class="text-gray-400">Net: ₱1,339.29 • VAT: ₱160.71</span>
+              <span class="font-extrabold text-white">₱1,500.00</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 pt-2">
+            <button onclick="openMobileAddMemberSheet('step1')" class="py-2.5 rounded-xl border border-gray-300 bg-white font-bold text-gray-700">
+              ← Back to Edit
+            </button>
+            <button onclick="closeMobileSheet('sheet-add-member'); showPhoneToast('Confirmed & Activated Carlos Diaz Soriano (MEM-2026-0006)!');" class="py-2.5 rounded-xl text-white font-bold btn-tactile-royal">
+              Confirm &amp; Activate
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- =============================================================== -->
+      <!-- OVERLAY 3: MOBILE FREEZE SHEET WITH freeze_reasons DROPDOWN     -->
+      <!-- =============================================================== -->
+      <div id="sheet-freeze" class="hidden absolute inset-0 z-40 bg-black/60 flex flex-col justify-end">
+        <div class="bg-white rounded-t-3xl p-5 space-y-3 shadow-2xl text-xs">
+          <div class="flex items-center justify-between border-b border-gray-200 pb-2">
+            <h4 class="text-sm font-bold text-[#0B0D11]">Freeze Membership — Rafael Santos Mendoza</h4>
+            <button onclick="closeMobileSheet('sheet-freeze')" class="text-gray-400 font-bold">✕</button>
+          </div>
+          <div>
+            <label class="font-semibold text-gray-700">Freeze Reason *</label>
+            <select class="w-full px-3 py-2.5 rounded-xl border border-gray-300 bg-white mt-1 font-medium">
+              <option value="MEDICAL">Medical or Injury Recovery</option>
+              <option value="TRAVEL">Out-of-Town Travel / Vacation</option>
+              <option value="WORK_ACADEMIC">Work or Academic Schedule</option>
+              <option value="PERSONAL">Personal or Family Emergency</option>
+              <option value="OTHER">Other Approved Hold</option>
+            </select>
+          </div>
+          <button onclick="closeMobileSheet('sheet-freeze'); showPhoneToast('Membership frozen (Medical or Injury Recovery).');" class="w-full py-3 rounded-xl bg-amber-600 text-white font-bold">
+            Confirm Freeze Membership
+          </button>
+        </div>
+      </div>
+
+      <!-- =============================================================== -->
+      <!-- OVERLAY 4: MOBILE OWNER NOTIFICATION SHEET                      -->
+      <!-- =============================================================== -->
+      <div id="sheet-notifications" class="hidden absolute inset-0 z-40 bg-white flex flex-col justify-between">
+        <div class="bg-[#0B0D11] text-white px-4 py-3.5 flex items-center justify-between">
+          <div>
+            <div class="text-[10px] font-bold uppercase text-blue-400">Owner In-App Notifications</div>
+            <h4 class="text-sm font-bold">Notification Center (4 Unread)</h4>
+          </div>
+          <button onclick="closeMobileSheet('sheet-notifications')" class="text-gray-400 font-bold">✕</button>
+        </div>
+        <div class="p-4 overflow-y-auto divide-y divide-gray-200 flex-1 text-xs">
+          <div class="py-3 space-y-1">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-800">New Registration &amp; Plan Request</span>
+            <div class="font-bold text-[#0B0D11]">Gabriel Lim requested 90-Days Access (₱4,000.00)</div>
+            <div class="text-gray-500">12 mins ago • Tap to approve</div>
+          </div>
+          <div class="py-3 space-y-1">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800">QR Attendance &amp; Denied Entry Alert</span>
+            <div class="font-bold text-[#0B0D11]">Denied Entry Attempt — Marco Villanueva</div>
+            <div class="text-gray-500">28 mins ago • Membership Expired</div>
+          </div>
+          <div class="py-3 space-y-1">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">Expiring Soon &amp; Expired Membership</span>
+            <div class="font-bold text-[#0B0D11]">Camille Reyes Aquino expires in 2 days</div>
+            <div class="text-gray-500">1 hour ago • Week Access</div>
+          </div>
+        </div>
+        <div class="p-4 border-t border-gray-200 bg-gray-50">
+          <button onclick="closeMobileSheet('sheet-notifications')" class="w-full py-2.5 rounded-xl bg-[#0B0D11] text-white text-xs font-bold">
+            Close Notification Center
+          </button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- RIGHT SIDE: CODE REUSABILITY & 4-ROLE PARITY ARCHITECTURE SUMMARY   -->
+    <!-- =================================================================== -->
+    <div class="max-w-lg w-full space-y-4 text-white">
+      <div class="bg-[#0B0D11] border border-gray-800 rounded-2xl p-6 space-y-4 shadow-xl">
+        <div class="flex items-center gap-3">
+          <img src="../../../assets/mad-max-badge.svg" alt="Badge" class="w-10 h-10" />
+          <div>
+            <div class="text-xs font-bold uppercase tracking-wider text-blue-400">Sprint 6 Architecture Summary</div>
+            <h2 class="text-lg font-extrabold">Ionic React (`mobile/`) + Shared Backend &amp; Reusability</h2>
+          </div>
+        </div>
+
+        <p class="text-xs text-gray-300 leading-relaxed">
+          Use the top switcher bar to test all 4 roles inside the interactive Ionic React phone simulator:
+        </p>
+
+        <div class="space-y-2.5 text-xs">
+          <div class="p-3.5 rounded-xl bg-gray-900 border border-gray-800">
+            <div class="font-bold text-blue-400">1. Gym Member App (`My Pass`, `Scan Gym QR`, `Plans`, `Profile`)</div>
+            <p class="text-gray-400 mt-1">Displays the scannable Member QR Pass (`MEM-YYYY-XXXX`), scans the establishment's Static Gym Venue QR poster, and submits `Pending Approval` plan requests.</p>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-gray-900 border border-gray-800">
+            <div class="font-bold text-emerald-400">2. Trailing Kebab (`⋮`) Next to `Name` → Bottom Action Sheet</div>
+            <p class="text-gray-400 mt-1">On mobile member and dashboard cards, tapping `⋮` next to the member's <strong>Name</strong> opens a thumb-friendly <code>IonActionSheet</code>.</p>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-gray-900 border border-gray-800">
+            <div class="font-bold text-amber-400">3. Slide-Up Add Member Sheet + Step 2 Review Before Activating</div>
+            <p class="text-gray-400 mt-1">Click <strong>"Add Member + Review Sheet"</strong> in the top bar to test Step 1 (Structured Name Fields &amp; Plan selection) → Step 2 (Review &amp; Confirm Before Activating).</p>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-gray-900 border border-gray-800">
+            <div class="font-bold text-purple-400">4. 100% Shared Core Logic Between `frontend/` &amp; `mobile/`</div>
+            <p class="text-gray-400 mt-1">Shares API clients, <code>AuthContext</code>, <code>NotificationContext</code>, <code>validators.js</code>, <code>vatMath.js</code>, <code>subscriptionMath.js</code>, and <code>QrCodeSvg.jsx</code> against the single Express + PostgreSQL 16 backend.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <script>
+    function setMobileRoleMode(mode) {
+      ['MEMBER', 'OWNER', 'STAFF', 'ADMIN', 'AUTH'].forEach(m => {
+        document.getElementById('mode-' + m).className = m === mode
+          ? 'px-3 py-1.5 rounded-md text-xs font-semibold transition bg-blue-600 text-white'
+          : 'px-3 py-1.5 rounded-md text-xs font-semibold transition text-gray-300 hover:text-white';
+      });
+
+      const roleLabel = document.getElementById('phone-role-label');
+      const roleBadge = document.getElementById('phone-role-badge');
+      const notifBell = document.getElementById('phone-notif-bell');
+      const memberBar = document.getElementById('member-tab-bar');
+      const backBar = document.getElementById('backoffice-tab-bar');
+
+      hideAllPhoneTabs();
+
+      if (mode === 'MEMBER') {
+        roleLabel.textContent = 'Gym Member Portal';
+        roleBadge.textContent = 'Gym Member';
+        roleBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-950 text-emerald-300 border border-emerald-700';
+        notifBell.classList.add('hidden');
+        memberBar.classList.remove('hidden');
+        backBar.classList.add('hidden');
+        selectMemberTab('pass');
+      } else if (mode === 'AUTH') {
+        roleLabel.textContent = 'Public Registration & Email OTP';
+        roleBadge.textContent = 'Public';
+        roleBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-gray-800 text-gray-300 border border-gray-700';
+        notifBell.classList.add('hidden');
+        memberBar.classList.add('hidden');
+        backBar.classList.add('hidden');
+        document.getElementById('mtab-auth').classList.remove('hidden');
+      } else {
+        memberBar.classList.add('hidden');
+        backBar.classList.remove('hidden');
+
+        if (mode === 'OWNER') {
+          roleLabel.textContent = 'Owner Mobile Workspace';
+          roleBadge.textContent = 'Gym Owner';
+          roleBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-950 text-blue-300 border border-blue-700';
+          notifBell.classList.remove('hidden');
+          document.getElementById('mob-menu-staff').classList.remove('hidden');
+          document.getElementById('mob-menu-settings').classList.remove('hidden');
+          document.getElementById('mob-menu-audit').classList.add('hidden');
+          selectBackofficeTab('dashboard');
+        } else if (mode === 'ADMIN') {
+          roleLabel.textContent = 'Administrator Mobile';
+          roleBadge.textContent = 'Administrator';
+          roleBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-950 text-purple-300 border border-purple-700';
+          notifBell.classList.remove('hidden');
+          document.getElementById('mob-menu-staff').classList.remove('hidden');
+          document.getElementById('mob-menu-settings').classList.remove('hidden');
+          document.getElementById('mob-menu-audit').classList.remove('hidden');
+          selectBackofficeTab('dashboard');
+        } else if (mode === 'STAFF') {
+          roleLabel.textContent = 'Front-Desk Mobile';
+          roleBadge.textContent = 'Front Desk Staff';
+          roleBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-950 text-emerald-300 border border-emerald-700';
+          notifBell.classList.add('hidden');
+          document.getElementById('mob-menu-staff').classList.add('hidden');
+          document.getElementById('mob-menu-settings').classList.add('hidden');
+          document.getElementById('mob-menu-audit').classList.add('hidden');
+          selectBackofficeTab('members');
+        }
+      }
+    }
+
+    function hideAllPhoneTabs() {
+      ['mtab-pass', 'mtab-scan', 'mtab-plans', 'mtab-profile', 'mtab-auth', 'btab-dashboard', 'btab-members', 'btab-scanner', 'btab-more'].forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+      });
+    }
+
+    function selectMemberTab(tab) {
+      hideAllPhoneTabs();
+      document.getElementById('mtab-' + tab).classList.remove('hidden');
+      ['pass', 'scan', 'plans', 'profile'].forEach(t => {
+        document.getElementById('mtbtn-' + t).className = t === tab
+          ? 'py-1.5 rounded-xl bg-blue-600 text-white flex flex-col items-center gap-0.5'
+          : 'py-1.5 rounded-xl text-gray-400 flex flex-col items-center gap-0.5';
+      });
+    }
+
+    function selectBackofficeTab(tab) {
+      hideAllPhoneTabs();
+      document.getElementById('btab-' + tab).classList.remove('hidden');
+      ['dashboard', 'members', 'scanner', 'more'].forEach(t => {
+        document.getElementById('btbtn-' + t).className = t === tab
+          ? 'py-1.5 rounded-xl bg-blue-600 text-white flex flex-col items-center gap-0.5'
+          : 'py-1.5 rounded-xl text-gray-400 flex flex-col items-center gap-0.5';
+      });
+    }
+
+    function simulateMobileVenueScan(state) {
+      const box = document.getElementById('mob-scan-result');
+      if (state === 'GRANTED') {
+        box.className = 'rounded-xl p-3 bg-emerald-50 border border-emerald-400 text-emerald-950 text-xs';
+        box.innerHTML = `<div class="font-extrabold text-emerald-800">✓ Access Granted (Self Check-In)</div><div class="mt-0.5">Checked in at 10:18 AM • Month Access (24 Days Left)</div>`;
+        showPhoneToast('Self Check-In Confirmed!');
+      } else {
+        box.className = 'rounded-xl p-3 bg-amber-50 border border-amber-400 text-amber-950 text-xs';
+        box.innerHTML = `<div class="font-extrabold text-amber-800">⏱ 5-Minute Duplicate Scan Cooldown</div><div class="mt-0.5">Already checked in today at 10:18 AM!</div>`;
+        showPhoneToast('Cooldown active: Already checked in.');
+      }
+    }
+
+    function openMobileActionSheet(name, code, status) {
+      document.getElementById('as-member-name').textContent = name;
+      document.getElementById('as-member-sub').textContent = `${code} • ${status}`;
+      openMobileSheet('sheet-action-kebab');
+    }
+
+    function openMobileAddMemberSheet(step) {
+      openMobileSheet('sheet-add-member');
+      const isReview = step === 'review';
+      document.getElementById('mob-add-step-1').classList.toggle('hidden', isReview);
+      document.getElementById('mob-add-step-2').classList.toggle('hidden', !isReview);
+      document.getElementById('mob-add-step-badge').textContent = isReview
+        ? 'STEP 2 OF 2: REVIEW & CONFIRM'
+        : 'STEP 1 OF 2: DETAILS';
+    }
+
+    function openMobileSheet(id) {
+      document.getElementById(id).classList.remove('hidden');
+    }
+
+    function closeMobileSheet(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    function showPhoneToast(msg) {
+      const t = document.getElementById('phone-toast');
+      document.getElementById('phone-toast-msg').textContent = msg;
+      t.classList.remove('hidden');
+      setTimeout(() => t.classList.add('hidden'), 3800);
+    }
+  </script>
+</body>
+</html>

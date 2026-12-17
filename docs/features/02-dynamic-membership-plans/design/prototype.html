@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mad Max Gym — Feature 02 Prototype (Dynamic Duration-Based Membership Plans)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #F3F4F6;
+      color: #0B0D11;
+    }
+    .font-mono-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .btn-tactile-royal {
+      background: linear-gradient(180deg, #3B82F6 0%, #2563EB 60%, #1D4ED8 100%);
+      border-top: 1px solid rgba(255, 255, 255, 0.30);
+      box-shadow: 0 2px 0 #1E3A8A, 0 4px 10px rgba(37, 99, 235, 0.25);
+      transition: all 75ms cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .btn-tactile-royal:active {
+      transform: translateY(2px);
+      box-shadow: 0 0 0 #1E3A8A, inset 0 2px 4px rgba(0, 0, 0, 0.35);
+    }
+    @keyframes shimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+    .skeleton-shimmer {
+      background: linear-gradient(90deg, #E5E7EB 25%, #F3F4F6 50%, #E5E7EB 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.4s infinite linear;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- TOP PROTOTYPE CONTROLLER BAR -->
+  <header class="bg-[#0B0D11] text-white border-b border-gray-800 px-4 py-2.5 sticky top-0 z-40 shadow-lg">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <img src="../../../assets/mad-max-icon.svg" alt="Mad Max Gym Icon" class="w-9 h-9 object-contain" />
+        <div>
+          <div class="text-xs font-bold uppercase tracking-wider text-blue-400">Feature 02 Interactive Design Prototype</div>
+          <div class="text-sm font-bold text-white">Dynamic Duration-Based Membership Plans Catalog</div>
+        </div>
+      </div>
+
+      <!-- View Switcher Pills -->
+      <nav class="flex flex-wrap items-center gap-1.5 bg-gray-900 p-1 rounded-lg border border-gray-800">
+        <button onclick="switchView('catalog')" id="tab-catalog" class="px-3 py-1.5 rounded-md text-xs font-semibold transition bg-blue-600 text-white">
+          1. Membership Plans Manager
+        </button>
+        <button onclick="switchView('member-preview')" id="tab-member-preview" class="px-3 py-1.5 rounded-md text-xs font-semibold transition text-gray-300 hover:text-white">
+          2. Member Portal Active Plans Preview
+        </button>
+      </nav>
+
+      <!-- Quick Toast Triggers -->
+      <div class="flex items-center gap-1.5">
+        <button onclick="showToast('success', 'Membership plan \'15-Days Access\' (15 Days — ₱850.00) created successfully.')" class="px-2.5 py-1 rounded text-xs font-semibold bg-emerald-900/60 text-emerald-300 border border-emerald-700 hover:bg-emerald-800/70">
+          + Success Toast
+        </button>
+        <button onclick="showToast('warning', 'Access restricted: Gym Members cannot view the backoffice plans manager.')" class="px-2.5 py-1 rounded text-xs font-semibold bg-amber-900/60 text-amber-300 border border-amber-700 hover:bg-amber-800/70">
+          + Warning Toast
+        </button>
+        <button onclick="showToast('error', 'A membership plan with this name already exists.')" class="px-2.5 py-1 rounded text-xs font-semibold bg-rose-900/60 text-rose-300 border border-rose-700 hover:bg-rose-800/70">
+          + Error Toast
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- TOAST NOTIFICATION STACK (TOP RIGHT) -->
+  <div id="toast-container" class="fixed top-16 right-5 z-[80] flex flex-col gap-2.5 w-96 max-w-[calc(100vw-2.5rem)] pointer-events-none"></div>
+
+  <!-- MAIN WORKSPACE CONTAINER -->
+  <main class="flex-1 flex flex-col">
+
+    <!-- =================================================================== -->
+    <!-- VIEW 1: BACKOFFICE MEMBERSHIP PLANS MANAGER (/plans)                -->
+    <!-- =================================================================== -->
+    <section id="view-catalog" class="flex-1 flex min-h-[calc(100vh-56px)]">
+
+      <!-- Clean, Understandable Collapsible Sidebar Navigation (UD-016) -->
+      <aside class="w-60 bg-[#0B0D11] text-white border-r border-gray-800 p-4 hidden md:flex flex-col justify-between">
+        <div>
+          <div class="px-2 pb-4 mb-4 border-b border-gray-800 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <img src="../../../assets/mad-max-icon.svg" alt="Mad Max Gym" class="w-7 h-7 object-contain" />
+              <span class="text-sm font-extrabold tracking-tight text-white">MAD MAX <span class="text-blue-500">GYM</span></span>
+            </div>
+            <span id="sidebar-role-pill" class="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-950 text-blue-300 border border-blue-700">
+              Gym Owner
+            </span>
+          </div>
+
+          <div class="space-y-1 text-xs font-medium">
+            <button type="button" onclick="showToast('info', 'Dashboard screen will be delivered in Sprint 5.')" class="w-full px-3 py-2.5 rounded-lg text-gray-400 hover:text-white hover:bg-gray-900 flex items-center gap-3 text-left transition">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+              <span>Dashboard</span>
+            </button>
+
+            <button type="button" onclick="showToast('info', 'Members screen will be delivered in Sprint 3.')" class="w-full px-3 py-2.5 rounded-lg text-gray-400 hover:text-white hover:bg-gray-900 flex items-center gap-3 text-left transition">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              <span>Members</span>
+            </button>
+
+            <button type="button" class="w-full px-3 py-2.5 rounded-lg bg-blue-600 text-white font-semibold flex items-center gap-3 text-left shadow">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+              <span>Membership Plans</span>
+            </button>
+
+            <button type="button" onclick="showToast('info', 'Attendance screen will be delivered in Sprint 4.')" class="w-full px-3 py-2.5 rounded-lg text-gray-400 hover:text-white hover:bg-gray-900 flex items-center gap-3 text-left transition">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h7v7h-7z"/></svg>
+              <span>Attendance</span>
+            </button>
+
+            <button id="nav-staff-btn" type="button" onclick="showToast('info', 'Staff Management was designed in Feature 01.')" class="w-full px-3 py-2.5 rounded-lg text-gray-400 hover:text-white hover:bg-gray-900 flex items-center gap-3 text-left transition">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              <span>Staff Management</span>
+            </button>
+
+            <button id="nav-settings-btn" type="button" onclick="showToast('info', 'Settings screen will be delivered in Sprint 5.')" class="w-full px-3 py-2.5 rounded-lg text-gray-400 hover:text-white hover:bg-gray-900 flex items-center gap-3 text-left transition">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+              <span>Settings</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="pt-4 border-t border-gray-800 text-xs text-gray-400">
+          <button onclick="showToast('info', 'Signed out safely.')" class="w-full px-3 py-2.5 rounded-lg bg-gray-900 hover:bg-gray-800 text-rose-400 font-semibold flex items-center gap-2.5">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            <span>Log Out</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- Main Backoffice Content Area -->
+      <div class="flex-1 p-6 lg:p-8 max-w-6xl mx-auto w-full space-y-5">
+
+        <!-- Interactive 4-Role & State Simulator Bar -->
+        <div class="bg-white border border-gray-300 rounded-xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="text-[11px] font-bold uppercase tracking-wider text-gray-500">4-Role Access &amp; State Simulator (US-PLAN-01 to US-PLAN-04)</div>
+            <div class="text-xs text-gray-600 mt-0.5">Test <strong>Gym Owner / Administrator</strong> (Full CRUD) vs. <strong>Front Desk Staff</strong> (View Only) vs. <strong>Gym Member</strong> (Member Portal Only).</div>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button onclick="setPlanRole('OWNER')" id="btn-role-owner" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white">View as Gym Owner</button>
+            <button onclick="setPlanRole('ADMIN')" id="btn-role-admin" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-100 text-gray-800 hover:bg-gray-200">View as Administrator</button>
+            <button onclick="setPlanRole('STAFF')" id="btn-role-staff" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-100 text-gray-800 hover:bg-gray-200">View as Front Desk Staff</button>
+            <button onclick="simulateMemberRedirect()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-50 text-amber-800 border border-amber-300 hover:bg-amber-100">Simulate Gym Member Guard</button>
+            <button onclick="togglePlanSkeleton()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-gray-100 text-gray-700 hover:bg-gray-200">Toggle Shimmer Skeleton</button>
+          </div>
+        </div>
+
+        <!-- Read-Only Notice Banner (Visible Only When Viewing as Front Desk Staff) -->
+        <div id="staff-readonly-banner" class="hidden rounded-xl p-3.5 bg-blue-50 border border-blue-200 text-blue-900 text-xs font-medium flex items-center gap-2.5">
+          <svg class="w-4 h-4 text-blue-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+          <span><strong>View Only:</strong> Front Desk Staff can browse membership plans and pricing. Contact the Gym Owner or Administrator to add or edit plans.</span>
+        </div>
+
+        <!-- Page Title & Primary CTA -->
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h1 class="text-2xl font-bold text-[#0B0D11]">Membership Plans</h1>
+            <p class="text-sm text-gray-600">
+              Manage duration-based access plans (Day, Week, Month, 90-Days, and custom durations) with 12% BIR VAT-inclusive pricing.
+            </p>
+          </div>
+          <button id="btn-add-plan" onclick="openPlanDrawer('create')" class="px-5 py-2.5 rounded-xl text-white font-bold text-sm btn-tactile-royal">
+            + Add Membership Plan
+          </button>
+        </div>
+
+        <!-- KPI Summary Cards -->
+        <div id="kpi-strip" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-white border border-gray-300 rounded-xl p-4 shadow-sm">
+            <div class="text-xs font-semibold text-gray-500">Total Plans</div>
+            <div id="kpi-total-plans" class="text-2xl font-extrabold font-mono-num text-[#0B0D11] mt-1">5</div>
+            <div class="text-[11px] text-gray-500 mt-0.5">4 Default + 1 Custom Plan</div>
+          </div>
+          <div class="bg-white border border-gray-300 rounded-xl p-4 shadow-sm">
+            <div class="text-xs font-semibold text-gray-500">Active Plans</div>
+            <div id="kpi-active-plans" class="text-2xl font-extrabold font-mono-num text-emerald-700 mt-1">4</div>
+            <div class="text-[11px] text-gray-500 mt-0.5">Visible in Member Portal</div>
+          </div>
+          <div class="bg-white border border-gray-300 rounded-xl p-4 shadow-sm">
+            <div class="text-xs font-semibold text-gray-500">Total Active Subscribers</div>
+            <div class="text-2xl font-extrabold font-mono-num text-blue-600 mt-1">148</div>
+            <div class="text-[11px] text-gray-500 mt-0.5">Most popular: Month Access</div>
+          </div>
+          <div class="bg-white border border-gray-300 rounded-xl p-4 shadow-sm">
+            <div class="text-xs font-semibold text-gray-500">Plan Price Range</div>
+            <div class="text-xl font-extrabold font-mono-num text-[#0B0D11] mt-1">₱150 – ₱14,000</div>
+            <div class="text-[11px] text-gray-500 mt-0.5">12% BIR VAT-Inclusive</div>
+          </div>
+        </div>
+
+        <!-- Search & Status Filter Toolbar -->
+        <div class="bg-white border border-gray-300 rounded-xl p-3.5 shadow-sm flex flex-wrap items-center justify-between gap-3">
+          <div class="relative flex-1 min-w-[240px]">
+            <svg class="w-4 h-4 text-gray-400 absolute left-3.5 top-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input id="plan-search" type="text" oninput="renderPlansTable()" placeholder="Search membership plans by name or description..."
+              class="w-full pl-9 pr-3.5 py-2 rounded-lg border border-gray-300 text-xs focus:outline-none focus:ring-2 focus:ring-blue-600" />
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <button onclick="setStatusFilter('ALL')" id="filter-ALL" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#0B0D11] text-white">All Plans</button>
+            <button onclick="setStatusFilter('ACTIVE')" id="filter-ACTIVE" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-100 text-gray-700 hover:bg-gray-200">Active</button>
+            <button onclick="setStatusFilter('INACTIVE')" id="filter-INACTIVE" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-100 text-gray-700 hover:bg-gray-200">Inactive</button>
+          </div>
+        </div>
+
+        <!-- Membership Plans Data Table Card (First-Column Name Kebab Dropdown per UD-015) -->
+        <div class="bg-white border border-gray-300 rounded-2xl overflow-visible shadow-sm">
+          <div id="plans-table-wrapper">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-gray-50 border-b border-gray-200 text-[11px] font-bold uppercase tracking-wider text-gray-600">
+                  <th class="py-3.5 px-5">Name</th>
+                  <th class="py-3.5 px-4">Duration</th>
+                  <th class="py-3.5 px-4">Price (12% VAT-Incl.)</th>
+                  <th class="py-3.5 px-4">Active Subscribers</th>
+                  <th class="py-3.5 px-5 text-right">Status</th>
+                </tr>
+              </thead>
+              <tbody id="plans-tbody" class="divide-y divide-gray-200 text-sm"></tbody>
+            </table>
+          </div>
+
+          <!-- Empty Search State -->
+          <div id="plans-empty-state" class="hidden p-10 text-center space-y-3">
+            <div class="w-12 h-12 rounded-2xl bg-gray-100 text-gray-500 mx-auto flex items-center justify-center">
+              <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+            </div>
+            <div class="text-sm font-bold text-[#0B0D11]">No membership plans match your search or filter.</div>
+            <button onclick="resetPlanFilters()" class="px-4 py-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-xs font-bold text-gray-800">
+              Reset Filters
+            </button>
+          </div>
+
+          <!-- Shimmer Skeleton State -->
+          <div id="plans-skeleton" class="hidden p-6 space-y-3">
+            <div class="h-10 rounded-lg skeleton-shimmer"></div>
+            <div class="h-14 rounded-lg skeleton-shimmer"></div>
+            <div class="h-14 rounded-lg skeleton-shimmer"></div>
+            <div class="h-14 rounded-lg skeleton-shimmer"></div>
+            <div class="h-14 rounded-lg skeleton-shimmer"></div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 2: MEMBER PORTAL ACTIVE PLANS PREVIEW (/member-portal)         -->
+    <!-- =================================================================== -->
+    <section id="view-member-preview" class="hidden flex-1 py-8 px-4 bg-[#F3F4F6]">
+      <div class="max-w-5xl mx-auto space-y-6">
+        <div class="bg-[#0B0D11] text-white rounded-2xl p-6 flex flex-wrap items-center justify-between gap-4 shadow-md">
+          <div class="flex items-center gap-3.5">
+            <img src="../../../assets/mad-max-icon.svg" alt="Mad Max Gym" class="w-11 h-11 object-contain" />
+            <div>
+              <div class="text-xs font-bold uppercase tracking-wider text-blue-400">Gym Member View (/member-portal)</div>
+              <h2 class="text-xl font-bold">Available Membership Plans (Active Plans Only)</h2>
+              <p class="text-xs text-gray-400 mt-0.5">Inactive plans are automatically excluded from the Member Portal catalog.</p>
+            </div>
+          </div>
+          <button onclick="switchView('catalog')" class="px-4 py-2 rounded-xl bg-gray-800 hover:bg-gray-700 text-xs font-bold text-white border border-gray-700">
+            ← Back to Plans Manager
+          </button>
+        </div>
+
+        <div id="member-plans-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- 540px SLIDE-IN PLAN DRAWER (PlanDrawer — US-PLAN-02)                  -->
+  <!-- ===================================================================== -->
+  <div id="drawer-plan" class="hidden fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-[1px]">
+    <div class="w-full max-w-[540px] bg-white h-full flex flex-col justify-between shadow-2xl">
+      <!-- Drawer Header -->
+      <div class="px-7 py-5 border-b border-gray-200 bg-[#0B0D11] text-white flex items-start justify-between">
+        <div>
+          <h3 id="plan-drawer-title" class="text-lg font-bold">Add Membership Plan</h3>
+          <p id="plan-drawer-subtitle" class="text-xs text-gray-400 mt-0.5">
+            Configure a duration-based access plan in days with 12% BIR VAT-inclusive pricing.
+          </p>
+        </div>
+        <button onclick="attemptClosePlanDrawer()" class="text-gray-400 hover:text-white text-sm font-bold">✕</button>
+      </div>
+
+      <!-- Drawer Body -->
+      <div class="p-7 overflow-y-auto space-y-5 flex-1">
+        <!-- Interactive Error & Warning Simulator inside PlanDrawer (Zero HTTP Codes) -->
+        <div class="p-3 rounded-xl bg-gray-100 border border-gray-300 flex flex-wrap gap-1.5">
+          <span class="text-[10px] font-bold uppercase text-gray-500 w-full">Test Plan Drawer Error &amp; Warning States:</span>
+          <button type="button" onclick="setPlanDrawerState('clean')" class="px-2 py-1 rounded text-xs bg-white border border-gray-300">Clean</button>
+          <button type="button" onclick="setPlanDrawerState('field-errors')" class="px-2 py-1 rounded text-xs bg-rose-50 text-rose-700 border border-rose-200">Empty / Invalid Fields</button>
+          <button type="button" onclick="setPlanDrawerState('duplicate')" class="px-2 py-1 rounded text-xs bg-rose-50 text-rose-700 border border-rose-200">Duplicate Plan Name</button>
+          <button type="button" onclick="openModal('modal-dirty')" class="px-2 py-1 rounded text-xs bg-amber-50 text-amber-800 border border-amber-200">Unsaved Changes Warning</button>
+        </div>
+
+        <!-- Historical Snapshot Warning Callout (Shown when editing an existing plan) -->
+        <div id="edit-snapshot-warning" class="hidden rounded-xl p-3.5 bg-amber-50 border border-amber-300 text-amber-900 text-xs leading-relaxed">
+          <strong>Historical Price Protection:</strong> Changes to price or duration apply only to new enrollments and future renewals. Existing active member subscriptions keep their original price and expiration date.
+        </div>
+
+        <!-- Humanized Duplicate Banner Error -->
+        <div id="plan-duplicate-banner" class="hidden rounded-xl p-3.5 bg-rose-50 border border-rose-300 text-rose-800 text-xs font-medium">
+          A membership plan with this name already exists.
+        </div>
+
+        <!-- Plan Name -->
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 mb-1.5">
+            Plan Name <span class="text-red-600">*</span>
+          </label>
+          <input id="input-plan-name" type="text" value="15-Days Access" placeholder="e.g., Day Access, Month Access, 180-Days Access"
+            oninput="markPlanDrawerDirty()"
+            class="w-full px-3.5 py-2.5 rounded-lg border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" />
+          <p id="err-plan-name" class="hidden text-xs text-rose-600 mt-1 font-medium">
+            Plan name is required and must be between 2 and 80 characters.
+          </p>
+        </div>
+
+        <!-- Duration (Days) + Quick Duration Preset Pills -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="block text-xs font-semibold text-gray-700">
+              Duration (Days) <span class="text-red-600">*</span>
+            </label>
+            <span class="text-[11px] text-gray-500">Tap a preset or type any custom number of days</span>
+          </div>
+
+          <!-- Quick Preset Chips -->
+          <div class="flex flex-wrap gap-1.5 mb-2.5">
+            <button type="button" onclick="selectDurationPreset(1, 'Day Access', 150)" class="px-2.5 py-1 rounded-md text-xs font-mono-num font-semibold bg-gray-100 hover:bg-blue-50 hover:text-blue-700 border border-gray-300">1 Day</button>
+            <button type="button" onclick="selectDurationPreset(7, 'Week Access', 500)" class="px-2.5 py-1 rounded-md text-xs font-mono-num font-semibold bg-gray-100 hover:bg-blue-50 hover:text-blue-700 border border-gray-300">7 Days</button>
+            <button type="button" onclick="selectDurationPreset(15, '15-Days Access', 850)" class="px-2.5 py-1 rounded-md text-xs font-mono-num font-semibold bg-blue-50 text-blue-700 border border-blue-300">15 Days</button>
+            <button type="button" onclick="selectDurationPreset(30, 'Month Access', 1500)" class="px-2.5 py-1 rounded-md text-xs font-mono-num font-semibold bg-gray-100 hover:bg-blue-50 hover:text-blue-700 border border-gray-300">30 Days</button>
+            <button type="button" onclick="selectDurationPreset(90, '90-Days Access', 4000)" class="px-2.5 py-1 rounded-md text-xs font-mono-num font-semibold bg-gray-100 hover:bg-blue-50 hover:text-blue-700 border border-gray-300">90 Days</button>
+            <button type="button" onclick="selectDurationPreset(180, '180-Days Access', 7500)" class="px-2.5 py-1 rounded-md text-xs font-mono-num font-semibold bg-gray-100 hover:bg-blue-50 hover:text-blue-700 border border-gray-300">180 Days</button>
+            <button type="button" onclick="selectDurationPreset(365, 'Annual VIP Access', 14000)" class="px-2.5 py-1 rounded-md text-xs font-mono-num font-semibold bg-gray-100 hover:bg-blue-50 hover:text-blue-700 border border-gray-300">365 Days</button>
+          </div>
+
+          <input id="input-plan-days" type="number" min="1" max="3650" value="15"
+            oninput="markPlanDrawerDirty(); updateLiveVatBreakdown();"
+            class="w-full px-3.5 py-2.5 rounded-lg border border-gray-300 text-sm font-mono-num focus:outline-none focus:ring-2 focus:ring-blue-600" />
+          <p id="err-plan-days" class="hidden text-xs text-rose-600 mt-1 font-medium">
+            Duration must be a whole number of days between 1 and 3,650.
+          </p>
+        </div>
+
+        <!-- Price (₱ — 12% BIR VAT-Inclusive) -->
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 mb-1.5">
+            Plan Price (₱ — 12% VAT-Inclusive) <span class="text-red-600">*</span>
+          </label>
+          <div class="relative">
+            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center font-mono-num font-bold text-gray-500">₱</span>
+            <input id="input-plan-price" type="number" step="0.01" min="1" value="850.00"
+              oninput="markPlanDrawerDirty(); updateLiveVatBreakdown();"
+              class="w-full pl-8 pr-3.5 py-2.5 rounded-lg border border-gray-300 text-sm font-mono-num focus:outline-none focus:ring-2 focus:ring-blue-600" />
+          </div>
+          <p id="err-plan-price" class="hidden text-xs text-rose-600 mt-1 font-medium">
+            Please enter a valid plan price greater than ₱0.00.
+          </p>
+        </div>
+
+        <!-- Live 12% BIR VAT-Inclusive Breakdown Card -->
+        <div class="rounded-xl bg-[#0B0D11] text-white p-4 border border-gray-800 space-y-2">
+          <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-blue-400">
+            <span>Live 12% BIR VAT Breakdown</span>
+            <span id="vat-daily-rate" class="font-mono-num text-gray-300">₱56.67 / day</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2 pt-1 text-xs">
+            <div class="p-2.5 rounded-lg bg-gray-900 border border-gray-800">
+              <div class="text-[10px] text-gray-400">Vatable Sales (Net)</div>
+              <div id="vat-net" class="font-mono-num font-bold text-gray-200 mt-0.5">₱758.93</div>
+            </div>
+            <div class="p-2.5 rounded-lg bg-gray-900 border border-gray-800">
+              <div class="text-[10px] text-gray-400">12% Output VAT</div>
+              <div id="vat-tax" class="font-mono-num font-bold text-blue-400 mt-0.5">₱91.07</div>
+            </div>
+            <div class="p-2.5 rounded-lg bg-blue-950/60 border border-blue-700">
+              <div class="text-[10px] text-blue-300">Total Member Price</div>
+              <div id="vat-gross" class="font-mono-num font-extrabold text-white mt-0.5">₱850.00</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Description -->
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 mb-1.5">
+            Plan Description <span class="text-gray-400 font-normal">(Optional)</span>
+          </label>
+          <textarea id="input-plan-desc" rows="2" maxlength="250" oninput="markPlanDrawerDirty()"
+            placeholder="Describe facility access included in this plan..."
+            class="w-full px-3.5 py-2 rounded-lg border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600">15 consecutive days of full gym floor, free weights, and cardio zone access.</textarea>
+        </div>
+      </div>
+
+      <!-- Drawer Footer -->
+      <div class="px-7 py-4 border-t border-gray-200 bg-gray-50 flex items-center justify-end gap-3">
+        <button type="button" onclick="attemptClosePlanDrawer()" class="px-4 py-2.5 rounded-xl border border-gray-300 text-xs font-bold text-gray-700 hover:bg-gray-100">
+          Cancel
+        </button>
+        <button type="button" onclick="savePlanFromDrawer()" class="px-5 py-2.5 rounded-xl text-white text-xs font-bold btn-tactile-royal">
+          Save Plan
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: UNSAVED CHANGES GUARD MODAL (DirtyGuardModal — z-[70])       -->
+  <!-- ===================================================================== -->
+  <div id="modal-dirty" class="hidden fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-4">
+    <div class="bg-white border border-gray-300 rounded-2xl max-w-md w-full overflow-hidden shadow-2xl">
+      <div class="bg-[#0B0D11] text-white px-6 py-4">
+        <h4 class="text-base font-bold">Discard Unsaved Changes?</h4>
+      </div>
+      <div class="p-6 text-sm text-gray-600">
+        You have unsaved changes in this form. Are you sure you want to discard your edits?
+      </div>
+      <div class="px-6 py-3.5 bg-gray-50 border-t border-gray-200 flex justify-end gap-2.5">
+        <button onclick="closeModal('modal-dirty')" class="px-4 py-2 rounded-lg border border-gray-300 text-xs font-bold text-gray-700">
+          Keep Editing
+        </button>
+        <button onclick="closeModal('modal-dirty'); closePlanDrawerForce();" class="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">
+          Discard Changes
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: DEACTIVATE PLAN WARNING MODAL (DeactivatePlanModal)          -->
+  <!-- ===================================================================== -->
+  <div id="modal-deactivate-plan" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+    <div class="bg-white border border-gray-300 rounded-2xl max-w-md w-full overflow-hidden shadow-2xl">
+      <div class="bg-amber-600 text-white px-6 py-4 flex items-center justify-between">
+        <h4 class="text-base font-bold">Deactivate Membership Plan?</h4>
+        <button onclick="closeModal('modal-deactivate-plan')" class="text-amber-100 hover:text-white">✕</button>
+      </div>
+      <div class="p-6 text-sm text-gray-700 leading-relaxed">
+        Deactivating <strong id="deactivate-plan-name">Week Access</strong> will hide it from the Member Portal and new enrollments. Current active subscribers on this plan will keep their membership until their expiration date. Do you want to proceed?
+      </div>
+      <div class="px-6 py-3.5 bg-gray-50 border-t border-gray-200 flex justify-end gap-2.5">
+        <button onclick="closeModal('modal-deactivate-plan')" class="px-4 py-2 rounded-lg border border-gray-300 text-xs font-bold text-gray-700">Cancel</button>
+        <button onclick="confirmDeactivatePlan()" class="px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold">Deactivate Plan</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentRole = 'OWNER'; // 'OWNER' | 'ADMIN' | 'STAFF'
+    let statusFilter = 'ALL';  // 'ALL' | 'ACTIVE' | 'INACTIVE'
+    let isPlanDrawerDirty = false;
+    let editingPlanId = null;
+    let pendingDeactivateId = null;
+
+    // Seeded Default Plans (Day, Week, Month, 90-Days) + 1 Custom Example Plan
+    let plans = [
+      { id: 'plan-1', name: 'Day Access',        duration_days: 1,   price: 150.00,   subscribers: 14, is_active: true,  description: 'Full single-day gym floor and strength equipment access.' },
+      { id: 'plan-2', name: 'Week Access',       duration_days: 7,   price: 500.00,   subscribers: 26, is_active: true,  description: '7 consecutive days of unlimited gym and strength training access.' },
+      { id: 'plan-3', name: 'Month Access',      duration_days: 30,  price: 1500.00,  subscribers: 78, is_active: true,  description: '30 days of unlimited iron, cardio, and strength zone access.' },
+      { id: 'plan-4', name: '90-Days Access',    duration_days: 90,  price: 4000.00,  subscribers: 30, is_active: true,  description: '90-day quarterly transformation pass with full facility access.' },
+      { id: 'plan-5', name: 'Annual VIP Access', duration_days: 365, price: 14000.00, subscribers: 0,  is_active: false, description: '365-day full year membership pass (currently seasonal/inactive).' }
+    ];
+
+    function formatPHP(val) {
+      return '₱' + Number(val).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function computeVat(price, days) {
+      const gross = Number(price) || 0;
+      const d = Math.max(1, parseInt(days, 10) || 1);
+      const net = Math.round((gross / 1.12) * 100) / 100;
+      const vat = Math.round((gross - net) * 100) / 100;
+      const daily = Math.round((gross / d) * 100) / 100;
+      return { gross, net, vat, daily };
+    }
+
+    function renderPlansTable() {
+      const tbody = document.getElementById('plans-tbody');
+      const search = (document.getElementById('plan-search').value || '').trim().toLowerCase();
+      const sorted = [...plans].sort((a, b) => a.duration_days - b.duration_days || a.price - b.price);
+
+      const filtered = sorted.filter(p => {
+        if (statusFilter === 'ACTIVE' && !p.is_active) return false;
+        if (statusFilter === 'INACTIVE' && p.is_active) return false;
+        if (search && !p.name.toLowerCase().includes(search) && !(p.description || '').toLowerCase().includes(search)) return false;
+        return true;
+      });
+
+      document.getElementById('kpi-total-plans').textContent = plans.length;
+      document.getElementById('kpi-active-plans').textContent = plans.filter(p => p.is_active).length;
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '';
+        document.getElementById('plans-empty-state').classList.remove('hidden');
+        return;
+      }
+      document.getElementById('plans-empty-state').classList.add('hidden');
+
+      tbody.innerHTML = filtered.map(p => {
+        const vat = computeVat(p.price, p.duration_days);
+        const dayLabel = p.duration_days === 1 ? '1 Day' : `${p.duration_days} Days`;
+        const canManage = currentRole === 'ADMIN' || currentRole === 'OWNER';
+
+        return `
+          <tr class="hover:bg-blue-50/40 group">
+            <!-- FIRST COLUMN: NAME + TRAILING KEBAB DROPDOWN (UD-015) -->
+            <td class="py-3.5 px-5">
+              <div class="flex items-center justify-between gap-3">
+                <div>
+                  <div class="font-bold text-[#0B0D11]">${p.name}</div>
+                  <div class="text-xs text-gray-500 mt-0.5">${p.description || ''}</div>
+                </div>
+                ${canManage ? `
+                <div class="relative shrink-0">
+                  <button type="button" onclick="toggleKebab(event, 'kebab-${p.id}')" title="Plan actions"
+                    class="w-8 h-8 rounded-lg border border-transparent hover:border-gray-300 hover:bg-gray-100 flex items-center justify-center text-gray-500 hover:text-gray-900 transition">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+                      <circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/>
+                    </svg>
+                  </button>
+                  <div id="kebab-${p.id}" class="kebab-dropdown hidden absolute right-0 mt-1.5 w-48 bg-white border border-gray-200 rounded-xl shadow-xl py-1.5 z-30 text-xs font-semibold">
+                    <button type="button" onclick="closeAllKebabs(); openPlanDrawer('edit', '${p.id}')" class="w-full px-3.5 py-2 text-left text-gray-700 hover:bg-blue-50 hover:text-blue-700 flex items-center gap-2">
+                      <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                      Edit Plan
+                    </button>
+                    <button type="button" onclick="closeAllKebabs(); openPlanDrawer('duplicate', '${p.id}')" class="w-full px-3.5 py-2 text-left text-gray-700 hover:bg-blue-50 hover:text-blue-700 flex items-center gap-2">
+                      <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                      Duplicate Plan
+                    </button>
+                    <div class="my-1 border-t border-gray-100"></div>
+                    ${p.is_active ? `
+                    <button type="button" onclick="closeAllKebabs(); promptDeactivatePlan('${p.id}')" class="w-full px-3.5 py-2 text-left text-amber-700 hover:bg-amber-50 flex items-center gap-2">
+                      <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+                      Deactivate Plan
+                    </button>
+                    ` : `
+                    <button type="button" onclick="closeAllKebabs(); reactivatePlan('${p.id}')" class="w-full px-3.5 py-2 text-left text-emerald-700 hover:bg-emerald-50 flex items-center gap-2">
+                      <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 6 9 17l-5-5"/></svg>
+                      Activate Plan
+                    </button>
+                    `}
+                  </div>
+                </div>
+                ` : ''}
+              </div>
+            </td>
+
+            <!-- DURATION COLUMN -->
+            <td class="py-3.5 px-4">
+              <span class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-800 border border-blue-200 font-mono-num text-xs font-bold">
+                ${dayLabel}
+              </span>
+            </td>
+
+            <!-- PRICE + 12% VAT SUBTEXT -->
+            <td class="py-3.5 px-4">
+              <div class="font-mono-num font-extrabold text-sm text-[#0B0D11]">${formatPHP(p.price)}</div>
+              <div class="font-mono-num text-[11px] text-gray-500">
+                Net: ${formatPHP(vat.net)} • VAT: ${formatPHP(vat.vat)}
+              </div>
+            </td>
+
+            <!-- ACTIVE SUBSCRIBERS -->
+            <td class="py-3.5 px-4">
+              <span class="font-mono-num text-xs font-bold text-gray-700">${p.subscribers} members</span>
+            </td>
+
+            <!-- STATUS -->
+            <td class="py-3.5 px-5 text-right">
+              ${p.is_active
+                ? '<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">Active</span>'
+                : '<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-gray-200 text-gray-700">Inactive</span>'}
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      renderMemberPortalPreview();
+    }
+
+    function renderMemberPortalPreview() {
+      const grid = document.getElementById('member-plans-grid');
+      const activePlans = [...plans].filter(p => p.is_active).sort((a, b) => a.duration_days - b.duration_days);
+      grid.innerHTML = activePlans.map(p => {
+        const dayLabel = p.duration_days === 1 ? '1 Day Access' : `${p.duration_days} Days Access`;
+        return `
+          <div class="bg-white border border-gray-300 rounded-2xl p-6 shadow-sm flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span class="px-2.5 py-1 rounded-md bg-blue-50 text-blue-700 font-mono-num text-xs font-bold">${dayLabel}</span>
+                <span class="text-[11px] font-semibold text-emerald-700">● Active</span>
+              </div>
+              <h3 class="text-lg font-bold text-[#0B0D11]">${p.name}</h3>
+              <div class="text-2xl font-extrabold font-mono-num text-blue-600 mt-2">${formatPHP(p.price)}</div>
+              <div class="text-[11px] text-gray-500">12% BIR VAT-Inclusive</div>
+              <p class="text-xs text-gray-600 mt-3 leading-relaxed">${p.description || ''}</p>
+            </div>
+            <button onclick="showToast('info', 'Member plan request flow will be delivered in Sprint 3.')"
+              class="mt-5 w-full py-2.5 rounded-xl text-white font-bold text-xs btn-tactile-royal">
+              Request This Plan
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function switchView(view) {
+      document.getElementById('view-catalog').classList.toggle('hidden', view !== 'catalog');
+      document.getElementById('view-member-preview').classList.toggle('hidden', view !== 'member-preview');
+      document.getElementById('tab-catalog').className = view === 'catalog'
+        ? 'px-3 py-1.5 rounded-md text-xs font-semibold transition bg-blue-600 text-white'
+        : 'px-3 py-1.5 rounded-md text-xs font-semibold transition text-gray-300 hover:text-white';
+      document.getElementById('tab-member-preview').className = view === 'member-preview'
+        ? 'px-3 py-1.5 rounded-md text-xs font-semibold transition bg-blue-600 text-white'
+        : 'px-3 py-1.5 rounded-md text-xs font-semibold transition text-gray-300 hover:text-white';
+      renderMemberPortalPreview();
+    }
+
+    function setStatusFilter(filter) {
+      statusFilter = filter;
+      ['ALL', 'ACTIVE', 'INACTIVE'].forEach(f => {
+        document.getElementById('filter-' + f).className = f === filter
+          ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-[#0B0D11] text-white'
+          : 'px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-100 text-gray-700 hover:bg-gray-200';
+      });
+      renderPlansTable();
+    }
+
+    function resetPlanFilters() {
+      document.getElementById('plan-search').value = '';
+      setStatusFilter('ALL');
+    }
+
+    function setPlanRole(role) {
+      currentRole = role;
+      const pill = document.getElementById('sidebar-role-pill');
+      const addBtn = document.getElementById('btn-add-plan');
+      const roBanner = document.getElementById('staff-readonly-banner');
+      const navStaff = document.getElementById('nav-staff-btn');
+      const navSettings = document.getElementById('nav-settings-btn');
+
+      ['owner', 'admin', 'staff'].forEach(r => {
+        document.getElementById('btn-role-' + r).className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-100 text-gray-800 hover:bg-gray-200';
+      });
+
+      if (role === 'OWNER') {
+        document.getElementById('btn-role-owner').className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white';
+        pill.textContent = 'Gym Owner';
+        pill.className = 'px-2 py-0.5 rounded text-[10px] font-bold bg-blue-950 text-blue-300 border border-blue-700';
+        addBtn.classList.remove('hidden');
+        roBanner.classList.add('hidden');
+        navStaff.classList.remove('hidden');
+        navSettings.classList.remove('hidden');
+      } else if (role === 'ADMIN') {
+        document.getElementById('btn-role-admin').className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-purple-600 text-white';
+        pill.textContent = 'Administrator';
+        pill.className = 'px-2 py-0.5 rounded text-[10px] font-bold bg-purple-950 text-purple-300 border border-purple-700';
+        addBtn.classList.remove('hidden');
+        roBanner.classList.add('hidden');
+        navStaff.classList.remove('hidden');
+        navSettings.classList.remove('hidden');
+      } else if (role === 'STAFF') {
+        document.getElementById('btn-role-staff').className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white';
+        pill.textContent = 'Front Desk Staff';
+        pill.className = 'px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-950 text-emerald-300 border border-emerald-700';
+        addBtn.classList.add('hidden');
+        roBanner.classList.remove('hidden');
+        navStaff.classList.add('hidden');
+        navSettings.classList.add('hidden');
+      }
+      renderPlansTable();
+    }
+
+    function simulateMemberRedirect() {
+      showToast('warning', 'Access restricted: Gym Members cannot view the backoffice plans manager.');
+      switchView('member-preview');
+    }
+
+    function togglePlanSkeleton() {
+      document.getElementById('plans-table-wrapper').classList.toggle('hidden');
+      document.getElementById('plans-skeleton').classList.toggle('hidden');
+    }
+
+    function toggleKebab(event, id) {
+      event.stopPropagation();
+      const el = document.getElementById(id);
+      const isHidden = el.classList.contains('hidden');
+      closeAllKebabs();
+      if (isHidden) el.classList.remove('hidden');
+    }
+
+    function closeAllKebabs() {
+      document.querySelectorAll('.kebab-dropdown').forEach(d => d.classList.add('hidden'));
+    }
+
+    document.addEventListener('click', () => closeAllKebabs());
+
+    function openPlanDrawer(mode, planId = null) {
+      isPlanDrawerDirty = false;
+      setPlanDrawerState('clean');
+      const title = document.getElementById('plan-drawer-title');
+      const warn = document.getElementById('edit-snapshot-warning');
+
+      if (mode === 'create') {
+        editingPlanId = null;
+        title.textContent = 'Add Membership Plan';
+        warn.classList.add('hidden');
+        document.getElementById('input-plan-name').value = '15-Days Access';
+        document.getElementById('input-plan-days').value = 15;
+        document.getElementById('input-plan-price').value = '850.00';
+        document.getElementById('input-plan-desc').value = '15 consecutive days of full gym floor, free weights, and cardio zone access.';
+      } else if (mode === 'edit') {
+        const plan = plans.find(p => p.id === planId);
+        if (!plan) return;
+        editingPlanId = plan.id;
+        title.textContent = `Edit Membership Plan — ${plan.name}`;
+        warn.classList.remove('hidden');
+        document.getElementById('input-plan-name').value = plan.name;
+        document.getElementById('input-plan-days').value = plan.duration_days;
+        document.getElementById('input-plan-price').value = Number(plan.price).toFixed(2);
+        document.getElementById('input-plan-desc').value = plan.description || '';
+      } else if (mode === 'duplicate') {
+        const plan = plans.find(p => p.id === planId);
+        if (!plan) return;
+        editingPlanId = null;
+        isPlanDrawerDirty = true;
+        title.textContent = 'Duplicate Membership Plan';
+        warn.classList.add('hidden');
+        document.getElementById('input-plan-name').value = `${plan.name} (Copy)`;
+        document.getElementById('input-plan-days').value = plan.duration_days;
+        document.getElementById('input-plan-price').value = Number(plan.price).toFixed(2);
+        document.getElementById('input-plan-desc').value = plan.description || '';
+        showToast('info', `Duplicating '${plan.name}'. Review details and click Save Plan.`);
+      }
+
+      updateLiveVatBreakdown();
+      document.getElementById('drawer-plan').classList.remove('hidden');
+    }
+
+    function selectDurationPreset(days, suggestedName, suggestedPrice) {
+      markPlanDrawerDirty();
+      document.getElementById('input-plan-days').value = days;
+      if (!editingPlanId) {
+        document.getElementById('input-plan-name').value = suggestedName;
+        document.getElementById('input-plan-price').value = Number(suggestedPrice).toFixed(2);
+      }
+      updateLiveVatBreakdown();
+    }
+
+    function updateLiveVatBreakdown() {
+      const price = parseFloat(document.getElementById('input-plan-price').value) || 0;
+      const days = parseInt(document.getElementById('input-plan-days').value, 10) || 1;
+      const vat = computeVat(price, days);
+
+      document.getElementById('vat-net').textContent = formatPHP(vat.net);
+      document.getElementById('vat-tax').textContent = formatPHP(vat.vat);
+      document.getElementById('vat-gross').textContent = formatPHP(vat.gross);
+      document.getElementById('vat-daily-rate').textContent = `${formatPHP(vat.daily)} / day`;
+    }
+
+    function markPlanDrawerDirty() {
+      isPlanDrawerDirty = true;
+    }
+
+    function setPlanDrawerState(state) {
+      document.getElementById('err-plan-name').classList.toggle('hidden', state !== 'field-errors');
+      document.getElementById('err-plan-days').classList.toggle('hidden', state !== 'field-errors');
+      document.getElementById('err-plan-price').classList.toggle('hidden', state !== 'field-errors');
+      document.getElementById('plan-duplicate-banner').classList.toggle('hidden', state !== 'duplicate');
+    }
+
+    function savePlanFromDrawer() {
+      const name = (document.getElementById('input-plan-name').value || '').trim();
+      const days = parseInt(document.getElementById('input-plan-days').value, 10);
+      const price = parseFloat(document.getElementById('input-plan-price').value);
+      const desc = (document.getElementById('input-plan-desc').value || '').trim();
+
+      setPlanDrawerState('clean');
+
+      let hasError = false;
+      if (name.length < 2 || name.length > 80) {
+        document.getElementById('err-plan-name').classList.remove('hidden');
+        hasError = true;
+      }
+      if (!Number.isInteger(days) || days < 1 || days > 3650) {
+        document.getElementById('err-plan-days').classList.remove('hidden');
+        hasError = true;
+      }
+      if (isNaN(price) || price <= 0) {
+        document.getElementById('err-plan-price').classList.remove('hidden');
+        hasError = true;
+      }
+      if (hasError) return;
+
+      const duplicate = plans.find(p => p.name.toLowerCase() === name.toLowerCase() && p.id !== editingPlanId);
+      if (duplicate) {
+        document.getElementById('plan-duplicate-banner').classList.remove('hidden');
+        return;
+      }
+
+      if (editingPlanId) {
+        const idx = plans.findIndex(p => p.id === editingPlanId);
+        if (idx !== -1) {
+          plans[idx] = { ...plans[idx], name, duration_days: days, price, description: desc };
+        }
+        showToast('success', `Membership plan '${name}' updated successfully.`);
+      } else {
+        plans.push({
+          id: 'plan-' + Date.now(),
+          name,
+          duration_days: days,
+          price,
+          subscribers: 0,
+          is_active: true,
+          description: desc
+        });
+        showToast('success', `Membership plan '${name}' (${days} Days — ${formatPHP(price)}) created successfully.`);
+      }
+
+      closePlanDrawerForce();
+      renderPlansTable();
+    }
+
+    function attemptClosePlanDrawer() {
+      if (isPlanDrawerDirty) {
+        openModal('modal-dirty');
+      } else {
+        closePlanDrawerForce();
+      }
+    }
+
+    function closePlanDrawerForce() {
+      isPlanDrawerDirty = false;
+      document.getElementById('drawer-plan').classList.add('hidden');
+    }
+
+    function promptDeactivatePlan(planId) {
+      const plan = plans.find(p => p.id === planId);
+      if (!plan) return;
+      pendingDeactivateId = plan.id;
+      document.getElementById('deactivate-plan-name').textContent = plan.name;
+      openModal('modal-deactivate-plan');
+    }
+
+    function confirmDeactivatePlan() {
+      const plan = plans.find(p => p.id === pendingDeactivateId);
+      if (plan) {
+        plan.is_active = false;
+        showToast('warning', `'${plan.name}' is now Inactive and hidden from new enrollments.`);
+      }
+      closeModal('modal-deactivate-plan');
+      renderPlansTable();
+    }
+
+    function reactivatePlan(planId) {
+      const plan = plans.find(p => p.id === planId);
+      if (plan) {
+        plan.is_active = true;
+        showToast('success', `'${plan.name}' is now Active and available for member enrollment.`);
+      }
+      renderPlansTable();
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    function showToast(type, message) {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const styles = {
+        success: 'bg-[#0B0D11] border-l-4 border-emerald-500 text-white',
+        warning: 'bg-[#0B0D11] border-l-4 border-amber-500 text-white',
+        error:   'bg-[#0B0D11] border-l-4 border-rose-500 text-white',
+        info:    'bg-[#0B0D11] border-l-4 border-blue-500 text-white'
+      };
+      toast.className = `pointer-events-auto p-3.5 rounded-xl shadow-xl border border-gray-800 flex items-start justify-between gap-3 text-xs font-medium ${styles[type] || styles.info}`;
+      toast.innerHTML = `<span>${message}</span><button onclick="this.parentElement.remove()" class="text-gray-400 hover:text-white font-bold">✕</button>`;
+      container.appendChild(toast);
+      setTimeout(() => { if (toast.parentElement) toast.remove(); }, 4500);
+    }
+
+    // Initial render
+    renderPlansTable();
+  </script>
+</body>
+</html>

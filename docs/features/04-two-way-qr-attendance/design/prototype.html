@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mad Max Gym — Feature 04 Prototype (Two-Way QR Attendance System)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #F3F4F6;
+      color: #0B0D11;
+    }
+    .font-mono-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .btn-tactile-royal {
+      background: linear-gradient(180deg, #3B82F6 0%, #2563EB 60%, #1D4ED8 100%);
+      border-top: 1px solid rgba(255, 255, 255, 0.30);
+      box-shadow: 0 2px 0 #1E3A8A, 0 4px 10px rgba(37, 99, 235, 0.25);
+      transition: all 75ms cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .btn-tactile-royal:active {
+      transform: translateY(2px);
+      box-shadow: 0 0 0 #1E3A8A, inset 0 2px 4px rgba(0, 0, 0, 0.35);
+    }
+    @keyframes scanLaser {
+      0%, 100% { top: 14%; }
+      50% { top: 82%; }
+    }
+    .laser-line {
+      position: absolute;
+      left: 10%;
+      right: 10%;
+      height: 2px;
+      background: #3B82F6;
+      box-shadow: 0 0 12px 2px rgba(59, 130, 246, 0.85);
+      animation: scanLaser 2.2s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- TOP PROTOTYPE CONTROLLER BAR -->
+  <header class="bg-[#0B0D11] text-white border-b border-gray-800 px-4 py-2.5 sticky top-0 z-40 shadow-lg">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <img src="../../../assets/mad-max-icon.svg" alt="Mad Max Gym Icon" class="w-9 h-9 object-contain" />
+        <div>
+          <div class="text-xs font-bold uppercase tracking-wider text-blue-400">Feature 04 Interactive Design Prototype</div>
+          <div class="text-sm font-bold text-white">Two-Way QR Attendance (Staff Scans Member QR ↔ Member Scans Static Gym Venue QR)</div>
+        </div>
+      </div>
+
+      <!-- Workspace Switcher Pills -->
+      <nav class="flex flex-wrap items-center gap-1.5 bg-gray-900 p-1 rounded-lg border border-gray-800">
+        <button onclick="switchTab('backoffice')" id="tab-backoffice" class="px-3.5 py-1.5 rounded-md text-xs font-semibold transition bg-blue-600 text-white">
+          1. Backoffice Attendance &amp; Staff QR Scanner
+        </button>
+        <button onclick="switchTab('member-qr')" id="tab-member-qr" class="px-3.5 py-1.5 rounded-md text-xs font-semibold transition text-gray-300 hover:text-white">
+          2. Member Portal: My QR Pass &amp; Scan Gym QR
+        </button>
+      </nav>
+
+      <!-- Quick Modal Triggers -->
+      <div class="flex items-center gap-1.5">
+        <button onclick="openModal('modal-venue-qr')" class="px-2.5 py-1 rounded text-xs font-semibold bg-blue-600 text-white border border-blue-400 hover:bg-blue-500">
+          Static Gym Venue QR Poster
+        </button>
+        <button onclick="openMemberPassModal('MEM-2026-0001', 'Rafael Santos Mendoza', 'Month Access (24 Days Left)', 'Active')" class="px-2.5 py-1 rounded text-xs font-semibold bg-emerald-900/60 text-emerald-300 border border-emerald-700 hover:bg-emerald-800/70">
+          Member QR Pass Card
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- TOAST NOTIFICATION STACK -->
+  <div id="toast-container" class="fixed top-16 right-5 z-[80] flex flex-col gap-2.5 w-96 max-w-[calc(100vw-2.5rem)] pointer-events-none"></div>
+
+  <main class="flex-1 flex flex-col">
+
+    <!-- =================================================================== -->
+    <!-- TAB 1: BACKOFFICE ATTENDANCE & STAFF QR SCANNER (/attendance)       -->
+    <!-- =================================================================== -->
+    <section id="view-backoffice" class="flex-1 flex min-h-[calc(100vh-56px)]">
+
+      <!-- Clean, Understandable Collapsible Sidebar Navigation (UD-016) -->
+      <aside class="w-60 bg-[#0B0D11] text-white border-r border-gray-800 p-4 hidden md:flex flex-col justify-between">
+        <div>
+          <div class="px-2 pb-4 mb-4 border-b border-gray-800 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <img src="../../../assets/mad-max-icon.svg" alt="Mad Max Gym" class="w-7 h-7 object-contain" />
+              <span class="text-sm font-extrabold tracking-tight text-white">MAD MAX <span class="text-blue-500">GYM</span></span>
+            </div>
+            <span id="sidebar-role-pill" class="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-950 text-blue-300 border border-blue-700">
+              Gym Owner
+            </span>
+          </div>
+
+          <div class="space-y-1 text-xs font-medium">
+            <button type="button" onclick="showToast('info', 'Dashboard screen will be delivered in Sprint 5.')" class="w-full px-3 py-2.5 rounded-lg text-gray-400 hover:text-white hover:bg-gray-900 flex items-center gap-3 text-left transition">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+              <span>Dashboard</span>
+            </button>
+
+            <button type="button" onclick="showToast('info', 'Members screen was designed in Feature 03.')" class="w-full px-3 py-2.5 rounded-lg text-gray-400 hover:text-white hover:bg-gray-900 flex items-center gap-3 text-left transition">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              <span>Members</span>
+            </button>
+
+            <button type="button" onclick="showToast('info', 'Membership Plans was designed in Feature 02.')" class="w-full px-3 py-2.5 rounded-lg text-gray-400 hover:text-white hover:bg-gray-900 flex items-center gap-3 text-left transition">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+              <span>Membership Plans</span>
+            </button>
+
+            <button type="button" class="w-full px-3 py-2.5 rounded-lg bg-blue-600 text-white font-semibold flex items-center gap-3 text-left shadow">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h7v7h-7z"/></svg>
+              <span>Attendance</span>
+            </button>
+
+            <button id="nav-staff-btn" type="button" onclick="showToast('info', 'Staff Management was designed in Feature 01.')" class="w-full px-3 py-2.5 rounded-lg text-gray-400 hover:text-white hover:bg-gray-900 flex items-center gap-3 text-left transition">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              <span>Staff Management</span>
+            </button>
+
+            <button id="nav-settings-btn" type="button" onclick="showToast('info', 'Settings screen will be delivered in Sprint 5.')" class="w-full px-3 py-2.5 rounded-lg text-gray-400 hover:text-white hover:bg-gray-900 flex items-center gap-3 text-left transition">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+              <span>Settings</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="pt-4 border-t border-gray-800 text-xs text-gray-400">
+          <button onclick="showToast('info', 'Signed out safely.')" class="w-full px-3 py-2.5 rounded-lg bg-gray-900 hover:bg-gray-800 text-rose-400 font-semibold flex items-center gap-2.5">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            <span>Log Out</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- Main Backoffice Content Area -->
+      <div class="flex-1 p-6 lg:p-8 max-w-6xl mx-auto w-full space-y-5">
+
+        <!-- Interactive Simulator Bar (Zero HTTP Codes) -->
+        <div class="bg-white border border-gray-300 rounded-xl p-4 shadow-sm space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="text-[11px] font-bold uppercase tracking-wider text-gray-500">Direction 1 Scan Simulator &amp; Role Switcher (US-ATT-01 to US-ATT-04)</div>
+              <div class="text-xs text-gray-600">Test scanning an arriving member's QR code across all membership states &amp; 5-minute cooldown protection:</div>
+            </div>
+            <div class="flex gap-1.5">
+              <button onclick="setAttRole('OWNER')" id="btn-att-owner" class="px-3 py-1 rounded-lg text-xs font-bold bg-blue-600 text-white">Gym Owner</button>
+              <button onclick="setAttRole('ADMIN')" id="btn-att-admin" class="px-3 py-1 rounded-lg text-xs font-bold bg-gray-100 text-gray-800">Administrator</button>
+              <button onclick="setAttRole('STAFF')" id="btn-att-staff" class="px-3 py-1 rounded-lg text-xs font-bold bg-gray-100 text-gray-800">Front Desk Staff</button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-1.5 pt-2 border-t border-gray-100">
+            <button onclick="simulateStaffScan('GRANTED')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300">
+              ✓ Simulate Access Granted Scan
+            </button>
+            <button onclick="simulateStaffScan('COOLDOWN')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300">
+              ⏱ Simulate 5-Min Duplicate Scan Cooldown
+            </button>
+            <button onclick="simulateStaffScan('DENIED_EXPIRED')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-300">
+              ✕ Simulate Denied — Membership Expired
+            </button>
+            <button onclick="simulateStaffScan('DENIED_FROZEN')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300">
+              ❄ Simulate Denied — Membership Frozen
+            </button>
+            <button onclick="simulateStaffScan('DENIED_PENDING')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-300">
+              ● Simulate Denied — Pending Approval
+            </button>
+            <button onclick="simulateStaffScan('NOT_FOUND')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-gray-100 hover:bg-gray-200 text-gray-700">
+              ? Simulate Unknown Member QR Error
+            </button>
+          </div>
+        </div>
+
+        <!-- Screen Header & Static Gym Venue QR Poster CTA -->
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h1 class="text-2xl font-bold text-[#0B0D11]">Attendance</h1>
+            <p class="text-sm text-gray-600">
+              Scan arriving members' QR passes, look up walk-in members, or print the establishment's Static Gym Venue QR Poster.
+            </p>
+          </div>
+          <button onclick="openModal('modal-venue-qr')" class="px-5 py-2.5 rounded-xl text-white font-bold text-sm btn-tactile-royal flex items-center gap-2">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h7v7h-7z"/></svg>
+            <span>View &amp; Print Static Gym Venue QR Poster</span>
+          </button>
+        </div>
+
+        <!-- LIVE SCAN FEEDBACK BANNER (Granted / Cooldown / Denied with 1-Click Action) -->
+        <div id="live-scan-banner" class="rounded-2xl p-5 bg-emerald-50 border-2 border-emerald-500 text-emerald-950 flex flex-wrap items-center justify-between gap-4 shadow-sm">
+          <div class="flex items-center gap-4">
+            <div id="scan-banner-icon" class="w-12 h-12 rounded-2xl bg-emerald-600 text-white flex items-center justify-center font-extrabold text-xl shrink-0">
+              ✓
+            </div>
+            <div>
+              <div id="scan-banner-tag" class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700">
+                Access Granted • Scanned by Staff (Member QR)
+              </div>
+              <h3 id="scan-banner-title" class="text-lg font-extrabold text-[#0B0D11]">
+                Welcome back to Mad Max Gym, Rafael Santos Mendoza!
+              </h3>
+              <p id="scan-banner-sub" class="text-xs text-emerald-900 font-medium mt-0.5">
+                Member ID: <strong class="font-mono-num">MEM-2026-0001</strong> • Plan: <strong>Month Access (24 Days Left)</strong> • Checked in at <span class="font-mono-num">10:14:22 AM</span>
+              </p>
+            </div>
+          </div>
+          <div id="scan-banner-action">
+            <button onclick="openMemberPassModal('MEM-2026-0001', 'Rafael Santos Mendoza', 'Month Access (24 Days Left)', 'Active')" class="px-3.5 py-2 rounded-xl bg-white hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-bold">
+              View Member QR Pass
+            </button>
+          </div>
+        </div>
+
+        <!-- TWO-WAY CHECK-IN TERMINAL SPLIT CARD (Camera Scanner + Manual Lookup Fallback) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <!-- Left Panel: Direction 1 Camera / Barcode Scanner -->
+          <div class="lg:col-span-5 bg-[#0B0D11] text-white rounded-2xl p-5 border border-gray-800 shadow-md flex flex-col justify-between space-y-4">
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="text-[11px] font-bold uppercase tracking-wider text-blue-400">Direction 1: Gym Scans Member</div>
+                <h3 class="text-base font-bold">Scan Member QR Pass</h3>
+              </div>
+              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-950 text-emerald-300 border border-emerald-700">● Camera Active</span>
+            </div>
+
+            <!-- Simulated Camera Viewfinder -->
+            <div class="relative h-44 rounded-xl bg-gray-900 border-2 border-dashed border-blue-500/70 flex flex-col items-center justify-center overflow-hidden">
+              <div class="laser-line"></div>
+              <svg class="w-12 h-12 text-blue-400/80 mb-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h7v7h-7z"/></svg>
+              <span class="text-xs font-semibold text-gray-300">Point camera at Member's QR Code</span>
+              <span class="text-[11px] font-mono-num text-gray-500 mt-0.5">Accepts MEM-YYYY-XXXX or QR Pass</span>
+            </div>
+
+            <!-- Direct QR / Member ID Input -->
+            <form onsubmit="handleDirectCodeCheckIn(event)" class="space-y-1.5">
+              <div class="flex gap-2">
+                <input id="direct-qr-input" type="text" value="MEM-2026-0001" placeholder="Scan QR or enter MEM-2026-0001..."
+                  class="flex-1 px-3.5 py-2.5 rounded-xl bg-gray-900 border border-gray-700 text-xs font-mono-num text-white focus:outline-none focus:border-blue-500" />
+                <button type="submit" class="px-4 py-2.5 rounded-xl text-white font-bold text-xs btn-tactile-royal shrink-0">
+                  Verify &amp; Log
+                </button>
+              </div>
+              <p id="direct-qr-err" class="hidden text-xs text-rose-400 font-medium">
+                No member found matching that code. Please verify the Member ID or search by name on the right.
+              </p>
+            </form>
+          </div>
+
+          <!-- Right Panel: Quick Front-Desk Search / Manual Lookup Fallback (UD-022) -->
+          <div class="lg:col-span-7 bg-white border border-gray-300 rounded-2xl p-5 shadow-sm flex flex-col justify-between space-y-4">
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-blue-600">Fallback When Member Phone Battery Dies</div>
+                <span class="text-[11px] text-gray-500">Logs as: <strong>Front-Desk Lookup</strong></span>
+              </div>
+              <h3 class="text-base font-bold text-[#0B0D11]">Quick Front-Desk Member Lookup</h3>
+              <p class="text-xs text-gray-500 mb-3">Search by member name, mobile phone number, or Member ID to verify and check in with 1 click.</p>
+
+              <div class="relative mb-3">
+                <svg class="w-4 h-4 text-gray-400 absolute left-3.5 top-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input type="text" placeholder="Type member name, phone (0917...), or MEM-2026-XXXX..."
+                  class="w-full pl-9 pr-3.5 py-2 rounded-lg border border-gray-300 text-xs focus:outline-none focus:ring-2 focus:ring-blue-600" />
+              </div>
+
+              <!-- Quick Lookup Result Rows -->
+              <div class="divide-y divide-gray-200 border border-gray-200 rounded-xl overflow-hidden text-xs">
+                <div class="p-3 bg-white hover:bg-blue-50/40 flex items-center justify-between gap-2">
+                  <div>
+                    <div class="font-bold text-[#0B0D11]">Rafael Santos Mendoza <span class="font-mono-num text-blue-600 ml-1">MEM-2026-0001</span></div>
+                    <div class="text-gray-500">Month Access • 24 Days Left • 09178841209</div>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <span class="px-2 py-0.5 rounded-full font-semibold bg-emerald-100 text-emerald-800">Active</span>
+                    <button onclick="simulateStaffScan('GRANTED')" class="px-3 py-1.5 rounded-lg text-white font-bold btn-tactile-royal">
+                      Check In
+                    </button>
+                  </div>
+                </div>
+
+                <div class="p-3 bg-white hover:bg-blue-50/40 flex items-center justify-between gap-2">
+                  <div>
+                    <div class="font-bold text-[#0B0D11]">Elena Marie Cruz <span class="font-mono-num text-blue-600 ml-1">MEM-2026-0004</span></div>
+                    <div class="text-gray-500">Month Access • Hold: Medical or Injury Recovery</div>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <span class="px-2 py-0.5 rounded-full font-semibold bg-amber-100 text-amber-800">Frozen</span>
+                    <button onclick="simulateStaffScan('DENIED_FROZEN')" class="px-3 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold">
+                      Test Scan
+                    </button>
+                  </div>
+                </div>
+
+                <div class="p-3 bg-white hover:bg-blue-50/40 flex items-center justify-between gap-2">
+                  <div>
+                    <div class="font-bold text-[#0B0D11]">Marco Villanueva <span class="font-mono-num text-blue-600 ml-1">MEM-2026-0005</span></div>
+                    <div class="text-gray-500">Day Access • Expired Nov 10, 2026</div>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <span class="px-2 py-0.5 rounded-full font-semibold bg-rose-100 text-rose-800">Expired</span>
+                    <button onclick="simulateStaffScan('DENIED_EXPIRED')" class="px-3 py-1.5 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold">
+                      Test Scan
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- KPI Summary Strip -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-white border border-gray-300 rounded-xl p-4 shadow-sm">
+            <div class="text-xs font-semibold text-gray-500">Today's Total Check-Ins</div>
+            <div id="kpi-total-checkins" class="text-2xl font-extrabold font-mono-num text-[#0B0D11] mt-1">34</div>
+            <div class="text-[11px] text-emerald-700 font-semibold mt-0.5">All Active Subscriptions Verified</div>
+          </div>
+          <div class="bg-white border border-gray-300 rounded-xl p-4 shadow-sm">
+            <div class="text-xs font-semibold text-gray-500">Self Check-Ins (Scanned Gym QR)</div>
+            <div class="text-2xl font-extrabold font-mono-num text-blue-600 mt-1">19</div>
+            <div class="text-[11px] text-gray-500 mt-0.5">Direction 2: Member Scanned Venue Poster</div>
+          </div>
+          <div class="bg-white border border-gray-300 rounded-xl p-4 shadow-sm">
+            <div class="text-xs font-semibold text-gray-500">Scanned by Staff / Lookup</div>
+            <div class="text-2xl font-extrabold font-mono-num text-[#0B0D11] mt-1">15</div>
+            <div class="text-[11px] text-gray-500 mt-0.5">Direction 1: Front-Desk Verification</div>
+          </div>
+          <div class="bg-white border border-rose-200 bg-rose-50/40 rounded-xl p-4 shadow-sm">
+            <div class="text-xs font-bold text-rose-700">Denied Entry Attempts Today</div>
+            <div id="kpi-denied-checkins" class="text-2xl font-extrabold font-mono-num text-rose-600 mt-1">2</div>
+            <div class="text-[11px] text-rose-700 mt-0.5">Automatically Notified Gym Owner</div>
+          </div>
+        </div>
+
+        <!-- Attendance Usage Ledger Table (First-Column Name Kebab Dropdown per UD-015) -->
+        <div class="bg-white border border-gray-300 rounded-2xl overflow-visible shadow-sm">
+          <div class="p-4 border-b border-gray-200 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button onclick="setLedgerFilter('ALL')" id="lfilter-ALL" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#0B0D11] text-white">All Check-Ins</button>
+              <button onclick="setLedgerFilter('GRANTED')" id="lfilter-GRANTED" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-100 text-gray-700 hover:bg-gray-200">Access Granted</button>
+              <button onclick="setLedgerFilter('DENIED')" id="lfilter-DENIED" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-100 text-gray-700 hover:bg-gray-200">Denied Attempts</button>
+            </div>
+            <div class="text-xs text-gray-500">
+              Showing Reference Table Descriptions (`attendance_scan_modes` &amp; `attendance_statuses`)
+            </div>
+          </div>
+
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-gray-50 border-b border-gray-200 text-[11px] font-bold uppercase tracking-wider text-gray-600">
+                <th class="py-3.5 px-5">Name</th>
+                <th class="py-3.5 px-4">Check-In Time</th>
+                <th class="py-3.5 px-4">Scan Mode</th>
+                <th class="py-3.5 px-4">Plan &amp; Validity Snapshot</th>
+                <th class="py-3.5 px-5 text-right">Status</th>
+              </tr>
+            </thead>
+            <tbody id="ledger-tbody" class="divide-y divide-gray-200 text-sm"></tbody>
+          </table>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 2: MEMBER PORTAL — MY QR PASS & SCAN STATIC GYM VENUE QR        -->
+    <!-- =================================================================== -->
+    <section id="view-member-qr" class="hidden flex-1 bg-[#F3F4F6] pb-12">
+      <!-- Dedicated Member Portal Header -->
+      <div class="bg-[#0B0D11] text-white border-b border-gray-800 px-6 py-4">
+        <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <img src="../../../assets/mad-max-icon.svg" alt="Mad Max Gym" class="w-10 h-10 object-contain" />
+            <div>
+              <div class="text-sm font-extrabold tracking-tight">MAD MAX <span class="text-blue-500">GYM</span> — MEMBER PORTAL</div>
+              <div class="text-xs text-gray-400">Logged in as <strong class="text-white">Rafael Santos Mendoza</strong> • <span class="font-mono-num text-blue-400">MEM-2026-0001</span></div>
+            </div>
+          </div>
+          <button onclick="switchTab('backoffice')" class="px-3.5 py-2 rounded-xl bg-gray-900 hover:bg-gray-800 border border-gray-700 text-xs font-semibold text-gray-200">
+            ← Switch to Backoffice View
+          </button>
+        </div>
+      </div>
+
+      <div class="max-w-5xl mx-auto px-4 pt-6 space-y-6">
+
+        <!-- Interactive Simulator for Direction 2 (Member Scans Static Gym Venue QR) -->
+        <div class="bg-white border border-gray-300 rounded-xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="text-[11px] font-bold uppercase tracking-wider text-gray-500">Direction 2 Simulator — Member Scans Static Gym Venue QR Poster (US-ATT-02)</div>
+            <div class="text-xs text-gray-600">Test what the Gym Member sees on their phone when scanning the gym's entrance QR poster:</div>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button onclick="simulateMemberVenueScan('GRANTED')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white">
+              ✓ Scan Venue QR (Access Granted)
+            </button>
+            <button onclick="simulateMemberVenueScan('COOLDOWN')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-amber-50 text-amber-800 border border-amber-300">
+              ⏱ 5-Min Duplicate Scan Cooldown
+            </button>
+            <button onclick="simulateMemberVenueScan('OUTDATED_QR')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-rose-50 text-rose-700 border border-rose-300">
+              ✕ Outdated / Invalid Venue QR
+            </button>
+            <button onclick="simulateMemberVenueScan('EXPIRED_PLAN')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-rose-50 text-rose-700 border border-rose-300">
+              ✕ Denied — Membership Expired
+            </button>
+          </div>
+        </div>
+
+        <!-- Dynamic Member Self-Scan Result Banner -->
+        <div id="member-self-scan-banner" class="rounded-2xl p-5 bg-emerald-50 border-2 border-emerald-500 text-emerald-950 flex items-center justify-between gap-4 shadow-sm">
+          <div>
+            <div id="mscan-tag" class="text-xs font-extrabold uppercase tracking-wider text-emerald-700">
+              ● Self Check-In Confirmed (Scanned Gym QR)
+            </div>
+            <h3 id="mscan-title" class="text-lg font-extrabold text-[#0B0D11] mt-0.5">
+              Check-In Confirmed at 10:18 AM! Have a great workout, Rafael!
+            </h3>
+            <p id="mscan-sub" class="text-xs text-emerald-900 mt-0.5">
+              Your active <strong>Month Access</strong> membership has <strong>24 days remaining</strong> (Valid through Dec 15, 2026).
+            </p>
+          </div>
+        </div>
+
+        <!-- Split Grid: Left = My Personal Member QR Pass | Right = Scan Static Gym Venue QR Camera -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+          <!-- Card A: My Personal Member QR Pass (For Staff to Scan Upon Entry) -->
+          <div class="bg-[#0B0D11] text-white rounded-2xl p-6 border border-gray-800 shadow-lg flex flex-col justify-between items-center text-center space-y-4">
+            <div class="w-full flex items-center justify-between border-b border-gray-800 pb-3">
+              <img src="../../../assets/mad-max-logo.svg" alt="Mad Max Gym" class="h-8 w-auto bg-white/95 px-2.5 py-1 rounded-lg" />
+              <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-950 text-emerald-300 border border-emerald-700">Active Pass</span>
+            </div>
+
+            <div>
+              <div class="text-xs uppercase tracking-wider text-blue-400 font-bold">Option A: Show to Front Desk Staff</div>
+              <h3 class="text-xl font-extrabold mt-0.5">Rafael Santos Mendoza</h3>
+              <div class="font-mono-num text-sm text-gray-400 font-bold">MEM-2026-0001 • Month Access (24 Days Left)</div>
+            </div>
+
+            <!-- High-Contrast Scannable SVG QR Code Box -->
+            <div class="bg-white p-4 rounded-2xl border-4 border-blue-600 shadow-lg">
+              <svg class="w-44 h-44 text-[#0B0D11]" viewBox="0 0 100 100" shape-rendering="crispEdges">
+                <rect width="100" height="100" fill="#FFFFFF"/>
+                <!-- Finder Patterns -->
+                <path fill="#0B0D11" d="M10,10 h24 v24 h-24 z M14,14 v16 h16 v-16 z M18,18 h8 v8 h-8 z"/>
+                <path fill="#0B0D11" d="M66,10 h24 v24 h-24 z M70,14 v16 h16 v-16 z M74,18 h8 v8 h-8 z"/>
+                <path fill="#0B0D11" d="M10,66 h24 v24 h-24 z M14,70 v16 h16 v-16 z M18,74 h8 v8 h-8 z"/>
+                <!-- Data Modules -->
+                <path fill="#0B0D11" d="M38,14 h4 v8 h-4 z M46,10 h8 v4 h-8 z M58,18 h4 v12 h-4 z M38,30 h12 v4 h-12 z M54,34 h8 v8 h-8 z M14,42 h16 v4 h-16 z M38,42 h8 v8 h-8 z M50,50 h12 v4 h-12 z M70,42 h16 v4 h-16 z M78,50 h8 v12 h-8 z M42,62 h12 v4 h-12 z M62,66 h16 v4 h-16 z M38,74 h8 v12 h-8 z M54,78 h12 v8 h-12 z M74,74 h12 v12 h-12 z"/>
+              </svg>
+            </div>
+
+            <div class="w-full pt-2 flex gap-2.5">
+              <button onclick="openMemberPassModal('MEM-2026-0001', 'Rafael Santos Mendoza', 'Month Access (24 Days Left)', 'Active')"
+                class="w-full py-2.5 rounded-xl bg-gray-900 hover:bg-gray-800 border border-gray-700 text-xs font-bold text-white">
+                Open Printable Member Pass Card
+              </button>
+            </div>
+          </div>
+
+          <!-- Card B: Scan Static Gym Venue QR Poster (Member Self Check-In) -->
+          <div class="bg-white border border-gray-300 rounded-2xl p-6 shadow-sm flex flex-col justify-between space-y-4">
+            <div>
+              <div class="text-xs uppercase tracking-wider text-blue-600 font-bold">Option B: Member Self Check-In</div>
+              <h3 class="text-xl font-bold text-[#0B0D11] mt-0.5">Scan Static Gym Venue QR Poster</h3>
+              <p class="text-xs text-gray-600 mt-1">
+                Point your camera at the official <strong>Mad Max Gym Self Check-In QR Poster</strong> at the entrance to log your attendance automatically.
+              </p>
+            </div>
+
+            <!-- Simulated Phone Camera Viewfinder -->
+            <div class="relative h-56 rounded-2xl bg-[#0B0D11] border-2 border-blue-600 flex flex-col items-center justify-center overflow-hidden">
+              <div class="laser-line"></div>
+              <img src="../../../assets/mad-max-badge.svg" alt="Badge" class="w-14 h-14 opacity-80 mb-2" />
+              <div class="text-xs font-bold text-white">Scanning for Mad Max Gym Venue QR...</div>
+              <div class="text-[11px] font-mono-num text-blue-400 mt-1">Active Venue Token: GYM-VENUE-MM-2026-A9F2</div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <button onclick="simulateMemberVenueScan('GRANTED')" class="py-3 rounded-xl text-white font-bold text-xs btn-tactile-royal">
+                Simulate Camera Scan Now
+              </button>
+              <button onclick="openModal('modal-venue-qr')" class="py-3 rounded-xl border border-gray-300 hover:bg-gray-100 text-gray-800 font-bold text-xs">
+                Inspect Gym Venue Poster
+              </button>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: STATIC GYM VENUE QR POSTER MODAL (GymVenueQrModal — US-ATT-03)-->
+  <!-- ===================================================================== -->
+  <div id="modal-venue-qr" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+    <div class="bg-white border border-gray-300 rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl">
+      <div class="bg-[#0B0D11] text-white px-6 py-4 flex items-center justify-between">
+        <div>
+          <div class="text-[10px] font-bold uppercase tracking-wider text-blue-400">Official Entrance Self Check-In Poster</div>
+          <h4 class="text-base font-bold">Mad Max Gym — Static Venue QR Code</h4>
+        </div>
+        <button onclick="closeModal('modal-venue-qr')" class="text-gray-400 hover:text-white">✕</button>
+      </div>
+
+      <div class="p-6 text-center space-y-4 bg-[#F8FAFC]">
+        <!-- Printable Poster Frame -->
+        <div class="bg-white border-2 border-gray-300 rounded-2xl p-6 shadow-sm space-y-4">
+          <div class="flex items-center justify-center gap-3">
+            <img src="../../../assets/mad-max-logo.svg" alt="Mad Max Gym" class="h-12 w-auto object-contain" />
+          </div>
+
+          <div>
+            <div class="text-xs font-extrabold uppercase tracking-widest text-blue-600">Self Check-In Station</div>
+            <h3 class="text-xl font-extrabold text-[#0B0D11] mt-0.5">Scan With Your Member App to Take Attendance</h3>
+          </div>
+
+          <!-- Large Venue SVG QR Code -->
+          <div class="inline-block bg-white p-5 rounded-2xl border-4 border-[#0B0D11] shadow-md">
+            <svg class="w-48 h-48 text-[#0B0D11]" viewBox="0 0 100 100" shape-rendering="crispEdges">
+              <rect width="100" height="100" fill="#FFFFFF"/>
+              <path fill="#0B0D11" d="M10,10 h24 v24 h-24 z M14,14 v16 h16 v-16 z M18,18 h8 v8 h-8 z"/>
+              <path fill="#0B0D11" d="M66,10 h24 v24 h-24 z M70,14 v16 h16 v-16 z M74,18 h8 v8 h-8 z"/>
+              <path fill="#0B0D11" d="M10,66 h24 v24 h-24 z M14,70 v16 h16 v-16 z M18,74 h8 v8 h-8 z"/>
+              <path fill="#2563EB" d="M42,42 h16 v16 h-16 z"/>
+              <path fill="#0B0D11" d="M38,14 h8 v4 h-8 z M50,18 h8 v8 h-8 z M14,38 h12 v4 h-12 z M70,38 h16 v4 h-16 z M18,50 h16 v4 h-16 z M66,54 h16 v8 h-16 z M38,66 h16 v4 h-16 z M58,74 h24 v8 h-24 z M42,82 h12 v8 h-12 z"/>
+            </svg>
+          </div>
+
+          <div class="flex items-center justify-center gap-2 text-xs text-gray-600">
+            <img src="../../../assets/mad-max-badge.svg" alt="Official Seal" class="w-7 h-7" />
+            <span>Venue Token: <strong id="venue-token-display" class="font-mono-num text-[#0B0D11]">GYM-VENUE-MM-2026-A9F2</strong></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="px-6 py-4 bg-gray-50 border-t border-gray-200 flex flex-wrap items-center justify-between gap-2">
+        <button id="btn-regenerate-venue-qr" onclick="openModal('modal-regenerate-confirm')"
+          class="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold">
+          Regenerate Venue QR
+        </button>
+        <div class="flex items-center gap-2 ml-auto">
+          <button onclick="closeModal('modal-venue-qr')" class="px-4 py-2 rounded-xl border border-gray-300 text-xs font-bold text-gray-700">Close</button>
+          <button onclick="showToast('success', 'Launching browser print dialog for Static Gym Venue QR Poster...')" class="px-5 py-2 rounded-xl text-white text-xs font-bold btn-tactile-royal">
+            Print Venue QR Poster
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: REGENERATE VENUE QR WARNING MODAL (Owner & Admin Only)       -->
+  <!-- ===================================================================== -->
+  <div id="modal-regenerate-confirm" class="hidden fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-4">
+    <div class="bg-white border border-gray-300 rounded-2xl max-w-md w-full overflow-hidden shadow-2xl">
+      <div class="bg-amber-600 text-white px-6 py-4 flex items-center justify-between">
+        <h4 class="text-base font-bold">Regenerate Static Gym Venue QR?</h4>
+        <button onclick="closeModal('modal-regenerate-confirm')" class="text-amber-100 hover:text-white">✕</button>
+      </div>
+      <div class="p-6 text-sm text-gray-700 leading-relaxed">
+        Regenerating the Static Gym Venue QR Code will immediately invalidate the currently printed entrance poster. Members scanning old photos or the previous printout will be blocked until you print the new poster. Do you want to proceed?
+      </div>
+      <div class="px-6 py-3.5 bg-gray-50 border-t border-gray-200 flex justify-end gap-2.5">
+        <button onclick="closeModal('modal-regenerate-confirm')" class="px-4 py-2 rounded-lg border border-gray-300 text-xs font-bold text-gray-700">Cancel</button>
+        <button onclick="confirmRegenerateVenueQr()" class="px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold">Regenerate &amp; Invalidate Old QR</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 3: PRINTABLE MEMBER QR PASS CARD MODAL (MemberPassModal)        -->
+  <!-- ===================================================================== -->
+  <div id="modal-member-pass" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+    <div class="bg-white border border-gray-300 rounded-2xl max-w-md w-full overflow-hidden shadow-2xl">
+      <div class="bg-[#0B0D11] text-white px-6 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <img src="../../../assets/mad-max-badge.svg" alt="Seal" class="w-7 h-7" />
+          <h4 class="text-base font-bold">Official Member QR Pass Card</h4>
+        </div>
+        <button onclick="closeModal('modal-member-pass')" class="text-gray-400 hover:text-white">✕</button>
+      </div>
+      <div class="p-6 text-center space-y-4">
+        <div class="bg-[#0B0D11] text-white rounded-2xl p-6 border border-gray-800 space-y-3">
+          <img src="../../../assets/mad-max-logo.svg" alt="Mad Max Gym" class="h-10 w-auto mx-auto bg-white/95 px-3 py-1 rounded-lg" />
+          <div>
+            <div id="pass-modal-name" class="text-lg font-extrabold">Rafael Santos Mendoza</div>
+            <div id="pass-modal-code" class="font-mono-num text-xs text-blue-400 font-bold">MEM-2026-0001</div>
+          </div>
+          <div class="inline-block bg-white p-4 rounded-xl border-2 border-blue-500">
+            <svg class="w-36 h-36 text-[#0B0D11]" viewBox="0 0 100 100" shape-rendering="crispEdges">
+              <rect width="100" height="100" fill="#FFFFFF"/>
+              <path fill="#0B0D11" d="M10,10 h24 v24 h-24 z M14,14 v16 h16 v-16 z M18,18 h8 v8 h-8 z"/>
+              <path fill="#0B0D11" d="M66,10 h24 v24 h-24 z M70,14 v16 h16 v-16 z M74,18 h8 v8 h-8 z"/>
+              <path fill="#0B0D11" d="M10,66 h24 v24 h-24 z M14,70 v16 h16 v-16 z M18,74 h8 v8 h-8 z"/>
+              <path fill="#0B0D11" d="M38,14 h4 v8 h-4 z M46,10 h8 v4 h-8 z M58,18 h4 v12 h-4 z M38,30 h12 v4 h-12 z M54,34 h8 v8 h-8 z M14,42 h16 v4 h-16 z M38,42 h8 v8 h-8 z M50,50 h12 v4 h-12 z M70,42 h16 v4 h-16 z M78,50 h8 v12 h-8 z M42,62 h12 v4 h-12 z M62,66 h16 v4 h-16 z M38,74 h8 v12 h-8 z M54,78 h12 v8 h-12 z M74,74 h12 v12 h-12 z"/>
+            </svg>
+          </div>
+          <div id="pass-modal-plan" class="text-xs text-gray-300 font-semibold">Month Access (24 Days Left)</div>
+        </div>
+      </div>
+      <div class="px-6 py-3.5 bg-gray-50 border-t border-gray-200 flex justify-end gap-2.5">
+        <button onclick="closeModal('modal-member-pass')" class="px-4 py-2 rounded-lg border border-gray-300 text-xs font-bold text-gray-700">Close</button>
+        <button onclick="showToast('success', 'Launching print dialog for Member QR Pass Card...')" class="px-4 py-2 rounded-lg text-white text-xs font-bold btn-tactile-royal">Print Member Pass</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentAttRole = 'OWNER';
+    let ledgerFilter = 'ALL';
+
+    let attendanceLogs = [
+      {
+        id: 'log-1',
+        name: 'Rafael Santos Mendoza',
+        member_code: 'MEM-2026-0001',
+        checked_in_at: 'Today, 10:14:22 AM',
+        scan_mode_description: 'Scanned by Staff (Member QR)',
+        plan_snapshot: 'Month Access • 24 Days Left',
+        status_code: 'GRANTED',
+        status_description: 'Access Granted'
+      },
+      {
+        id: 'log-2',
+        name: 'Camille Reyes Aquino',
+        member_code: 'MEM-2026-0003',
+        checked_in_at: 'Today, 09:52:10 AM',
+        scan_mode_description: 'Self Check-In (Scanned Gym QR)',
+        plan_snapshot: 'Week Access • 2 Days Left',
+        status_code: 'GRANTED',
+        status_description: 'Access Granted'
+      },
+      {
+        id: 'log-3',
+        name: 'Elena Marie Cruz',
+        member_code: 'MEM-2026-0004',
+        checked_in_at: 'Today, 09:30:04 AM',
+        scan_mode_description: 'Self Check-In (Scanned Gym QR)',
+        plan_snapshot: 'Hold: Medical or Injury Recovery',
+        status_code: 'DENIED_FROZEN',
+        status_description: 'Denied — Membership Frozen'
+      },
+      {
+        id: 'log-4',
+        name: 'Marco Villanueva',
+        member_code: 'MEM-2026-0005',
+        checked_in_at: 'Today, 08:45:19 AM',
+        scan_mode_description: 'Front-Desk Lookup',
+        plan_snapshot: 'Day Access • Expired Nov 10, 2026',
+        status_code: 'DENIED_EXPIRED',
+        status_description: 'Denied — Membership Expired'
+      }
+    ];
+
+    function renderLedgerTable() {
+      const tbody = document.getElementById('ledger-tbody');
+      const filtered = attendanceLogs.filter(row => {
+        if (ledgerFilter === 'GRANTED' && row.status_code !== 'GRANTED') return false;
+        if (ledgerFilter === 'DENIED' && row.status_code === 'GRANTED') return false;
+        return true;
+      });
+
+      tbody.innerHTML = filtered.map(row => {
+        const isGranted = row.status_code === 'GRANTED';
+        const badgeStyle = isGranted
+          ? 'bg-emerald-100 text-emerald-800'
+          : (row.status_code === 'DENIED_FROZEN' || row.status_code === 'DENIED_PENDING'
+            ? 'bg-amber-100 text-amber-800'
+            : 'bg-rose-100 text-rose-800');
+
+        return `
+          <tr class="hover:bg-blue-50/40 group">
+            <!-- FIRST COLUMN: NAME + TRAILING KEBAB DROPDOWN (UD-015) -->
+            <td class="py-3.5 px-5">
+              <div class="flex items-center justify-between gap-3">
+                <div>
+                  <div class="font-bold text-[#0B0D11]">${row.name}</div>
+                  <div class="font-mono-num text-xs text-blue-600 font-semibold">${row.member_code}</div>
+                </div>
+                <div class="relative shrink-0">
+                  <button type="button" onclick="toggleKebab(event, 'lkebab-${row.id}')" title="Attendance actions"
+                    class="w-8 h-8 rounded-lg border border-transparent hover:border-gray-300 hover:bg-gray-100 flex items-center justify-center text-gray-500 hover:text-gray-900 transition">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+                      <circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/>
+                    </svg>
+                  </button>
+                  <div id="lkebab-${row.id}" class="kebab-dropdown hidden absolute right-0 mt-1.5 w-52 bg-white border border-gray-200 rounded-xl shadow-xl py-1.5 z-30 text-xs font-semibold">
+                    <button type="button" onclick="closeAllKebabs(); openMemberPassModal('${row.member_code}', '${row.name}', '${row.plan_snapshot}', '${row.status_description}')"
+                      class="w-full px-3.5 py-2 text-left text-gray-700 hover:bg-blue-50 hover:text-blue-700 flex items-center gap-2">
+                      <span>View Member QR Pass</span>
+                    </button>
+                    ${row.status_code === 'DENIED_EXPIRED' ? `
+                    <button type="button" onclick="closeAllKebabs(); showToast('info', 'Opens SubscriptionDrawer to renew expired plan.')"
+                      class="w-full px-3.5 py-2 text-left text-blue-700 hover:bg-blue-50 font-bold flex items-center gap-2">
+                      <span>Renew Expired Plan</span>
+                    </button>
+                    ` : ''}
+                    ${row.status_code === 'DENIED_FROZEN' ? `
+                    <button type="button" onclick="closeAllKebabs(); showToast('info', 'Opens UnfreezeModal to unfreeze and extend validity.')"
+                      class="w-full px-3.5 py-2 text-left text-amber-700 hover:bg-amber-50 font-bold flex items-center gap-2">
+                      <span>Unfreeze Membership</span>
+                    </button>
+                    ` : ''}
+                  </div>
+                </div>
+              </div>
+            </td>
+
+            <td class="py-3.5 px-4 font-mono-num text-xs text-gray-700">${row.checked_in_at}</td>
+
+            <td class="py-3.5 px-4">
+              <span class="px-2.5 py-1 rounded-lg bg-gray-100 text-gray-800 text-xs font-semibold">${row.scan_mode_description}</span>
+            </td>
+
+            <td class="py-3.5 px-4 text-xs text-gray-700 font-medium">${row.plan_snapshot}</td>
+
+            <td class="py-3.5 px-5 text-right">
+              <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${badgeStyle}">${row.status_description}</span>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function simulateStaffScan(outcome) {
+      const banner = document.getElementById('live-scan-banner');
+      const icon = document.getElementById('scan-banner-icon');
+      const tag = document.getElementById('scan-banner-tag');
+      const title = document.getElementById('scan-banner-title');
+      const sub = document.getElementById('scan-banner-sub');
+      const action = document.getElementById('scan-banner-action');
+      const err = document.getElementById('direct-qr-err');
+      err.classList.add('hidden');
+
+      if (outcome === 'GRANTED') {
+        banner.className = 'rounded-2xl p-5 bg-emerald-50 border-2 border-emerald-500 text-emerald-950 flex flex-wrap items-center justify-between gap-4 shadow-sm';
+        icon.className = 'w-12 h-12 rounded-2xl bg-emerald-600 text-white flex items-center justify-center font-extrabold text-xl shrink-0';
+        icon.textContent = '✓';
+        tag.className = 'text-[11px] font-extrabold uppercase tracking-wider text-emerald-700';
+        tag.textContent = 'Access Granted • Scanned by Staff (Member QR)';
+        title.textContent = 'Welcome back to Mad Max Gym, Rafael Santos Mendoza!';
+        sub.innerHTML = 'Member ID: <strong class="font-mono-num">MEM-2026-0001</strong> • Plan: <strong>Month Access (24 Days Left)</strong>';
+        action.innerHTML = `<span class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">Attendance Recorded</span>`;
+        showToast('success', 'Access Granted for Rafael Santos Mendoza (MEM-2026-0001).');
+      } else if (outcome === 'COOLDOWN') {
+        banner.className = 'rounded-2xl p-5 bg-amber-50 border-2 border-amber-400 text-amber-950 flex flex-wrap items-center justify-between gap-4 shadow-sm';
+        icon.className = 'w-12 h-12 rounded-2xl bg-amber-500 text-white flex items-center justify-center font-extrabold text-xl shrink-0';
+        icon.textContent = '⏱';
+        tag.className = 'text-[11px] font-extrabold uppercase tracking-wider text-amber-800';
+        tag.textContent = '5-Minute Duplicate Scan Cooldown Active';
+        title.textContent = 'Already Checked In Today at 10:14 AM — Rafael Santos Mendoza';
+        sub.innerHTML = 'No duplicate attendance entry was created. Enjoy your workout!';
+        action.innerHTML = `<span class="px-3 py-1.5 rounded-xl bg-amber-200 text-amber-900 text-xs font-bold">Cooldown Protected</span>`;
+        showToast('warning', 'Rafael Santos Mendoza is already checked in (5-minute duplicate scan guard).');
+      } else if (outcome === 'DENIED_EXPIRED') {
+        banner.className = 'rounded-2xl p-5 bg-rose-50 border-2 border-rose-500 text-rose-950 flex flex-wrap items-center justify-between gap-4 shadow-sm';
+        icon.className = 'w-12 h-12 rounded-2xl bg-rose-600 text-white flex items-center justify-center font-extrabold text-xl shrink-0';
+        icon.textContent = '✕';
+        tag.className = 'text-[11px] font-extrabold uppercase tracking-wider text-rose-700';
+        tag.textContent = 'Denied — Membership Expired • Gym Owner Notified';
+        title.textContent = 'Access Denied — Marco Villanueva (MEM-2026-0005)';
+        sub.innerHTML = 'Previous Plan: <strong>Day Access</strong> expired on <strong>Nov 10, 2026</strong>.';
+        action.innerHTML = `<button onclick="showToast('info', 'Opens SubscriptionDrawer to renew Marco Villanueva.')" class="px-4 py-2 rounded-xl text-white text-xs font-bold btn-tactile-royal">Renew Membership Now →</button>`;
+        showToast('error', 'Access Denied: Marco Villanueva\'s membership has expired.');
+      } else if (outcome === 'DENIED_FROZEN') {
+        banner.className = 'rounded-2xl p-5 bg-amber-50 border-2 border-amber-500 text-amber-950 flex flex-wrap items-center justify-between gap-4 shadow-sm';
+        icon.className = 'w-12 h-12 rounded-2xl bg-amber-600 text-white flex items-center justify-center font-extrabold text-xl shrink-0';
+        icon.textContent = '❄';
+        tag.className = 'text-[11px] font-extrabold uppercase tracking-wider text-amber-800';
+        tag.textContent = 'Denied — Membership Frozen • Gym Owner Notified';
+        title.textContent = 'Membership on Hold — Elena Marie Cruz (MEM-2026-0004)';
+        sub.innerHTML = 'Hold Reason: <strong>Medical or Injury Recovery</strong> (18 Days Preserved).';
+        action.innerHTML = `<button onclick="showToast('info', 'Opens UnfreezeModal to unfreeze and extend Elena\'s plan.')" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold">Unfreeze Membership Now →</button>`;
+        showToast('warning', 'Access Paused: Elena Marie Cruz\'s membership is currently Frozen.');
+      } else if (outcome === 'DENIED_PENDING') {
+        banner.className = 'rounded-2xl p-5 bg-blue-50 border-2 border-blue-500 text-blue-950 flex flex-wrap items-center justify-between gap-4 shadow-sm';
+        icon.className = 'w-12 h-12 rounded-2xl bg-blue-600 text-white flex items-center justify-center font-extrabold text-xl shrink-0';
+        icon.textContent = '!';
+        tag.className = 'text-[11px] font-extrabold uppercase tracking-wider text-blue-700';
+        tag.textContent = 'Denied — Pending Front-Desk Approval';
+        title.textContent = 'Pending Plan Payment — Gabriel Lim (MEM-2026-0002)';
+        sub.innerHTML = 'Requested Plan: <strong>90-Days Access (₱4,000.00)</strong> awaiting payment confirmation.';
+        action.innerHTML = `<button onclick="showToast('info', 'Opens ApproveRequestModal to activate Gabriel\'s 90-Days Access.')" class="px-4 py-2 rounded-xl text-white text-xs font-bold btn-tactile-royal">Approve &amp; Activate Now →</button>`;
+        showToast('warning', 'Gabriel Lim has a Pending Approval request awaiting payment.');
+      } else if (outcome === 'NOT_FOUND') {
+        err.classList.remove('hidden');
+        showToast('error', 'No member found matching that QR code or Member ID.');
+      }
+    }
+
+    function handleDirectCodeCheckIn(e) {
+      e.preventDefault();
+      const val = (document.getElementById('direct-qr-input').value || '').trim();
+      if (!val) {
+        document.getElementById('direct-qr-err').classList.remove('hidden');
+        return;
+      }
+      simulateStaffScan('GRANTED');
+    }
+
+    function simulateMemberVenueScan(state) {
+      const banner = document.getElementById('member-self-scan-banner');
+      const tag = document.getElementById('mscan-tag');
+      const title = document.getElementById('mscan-title');
+      const sub = document.getElementById('mscan-sub');
+
+      if (state === 'GRANTED') {
+        banner.className = 'rounded-2xl p-5 bg-emerald-50 border-2 border-emerald-500 text-emerald-950 flex items-center justify-between gap-4 shadow-sm';
+        tag.className = 'text-xs font-extrabold uppercase tracking-wider text-emerald-700';
+        tag.textContent = '● Self Check-In Confirmed (Scanned Gym QR)';
+        title.textContent = 'Check-In Confirmed at 10:18 AM! Have a great workout, Rafael!';
+        sub.innerHTML = 'Your active <strong>Month Access</strong> membership has <strong>24 days remaining</strong>. The Gym Owner has been notified.';
+        showToast('success', 'Self Check-In Confirmed! Welcome to Mad Max Gym.');
+      } else if (state === 'COOLDOWN') {
+        banner.className = 'rounded-2xl p-5 bg-amber-50 border-2 border-amber-400 text-amber-950 flex items-center justify-between gap-4 shadow-sm';
+        tag.className = 'text-xs font-extrabold uppercase tracking-wider text-amber-800';
+        tag.textContent = '⏱ 5-Minute Duplicate Scan Cooldown';
+        title.textContent = 'You are already checked in today at 10:18 AM!';
+        sub.textContent = 'No duplicate entry was recorded. Enjoy your training session!';
+        showToast('warning', 'Already checked in within the last 5 minutes.');
+      } else if (state === 'OUTDATED_QR') {
+        banner.className = 'rounded-2xl p-5 bg-rose-50 border-2 border-rose-500 text-rose-950 flex items-center justify-between gap-4 shadow-sm';
+        tag.className = 'text-xs font-extrabold uppercase tracking-wider text-rose-700';
+        tag.textContent = '✕ Invalid or Outdated Gym Venue QR Code';
+        title.textContent = 'Could Not Verify Gym Venue QR Code';
+        sub.textContent = 'Invalid or outdated Gym Venue QR code. Please scan the official QR poster displayed at the front desk.';
+        showToast('error', 'Invalid or outdated Gym Venue QR code.');
+      } else if (state === 'EXPIRED_PLAN') {
+        banner.className = 'rounded-2xl p-5 bg-rose-50 border-2 border-rose-500 text-rose-950 flex items-center justify-between gap-4 shadow-sm';
+        tag.className = 'text-xs font-extrabold uppercase tracking-wider text-rose-700';
+        tag.textContent = '✕ Denied — Membership Expired';
+        title.textContent = 'Check-In Denied — Your Membership Has Expired';
+        sub.textContent = 'Please request a plan renewal below or see the Front Desk Staff to activate a new pass.';
+        showToast('error', 'Check-in denied: Your membership is expired.');
+      }
+    }
+
+    function setAttRole(role) {
+      currentAttRole = role;
+      const pill = document.getElementById('sidebar-role-pill');
+      const regenBtn = document.getElementById('btn-regenerate-venue-qr');
+      ['owner', 'admin', 'staff'].forEach(r => {
+        document.getElementById('btn-att-' + r).className = 'px-3 py-1 rounded-lg text-xs font-bold bg-gray-100 text-gray-800';
+      });
+      if (role === 'OWNER') {
+        document.getElementById('btn-att-owner').className = 'px-3 py-1 rounded-lg text-xs font-bold bg-blue-600 text-white';
+        pill.textContent = 'Gym Owner';
+        regenBtn.classList.remove('hidden');
+      } else if (role === 'ADMIN') {
+        document.getElementById('btn-att-admin').className = 'px-3 py-1 rounded-lg text-xs font-bold bg-purple-600 text-white';
+        pill.textContent = 'Administrator';
+        regenBtn.classList.remove('hidden');
+      } else {
+        document.getElementById('btn-att-staff').className = 'px-3 py-1 rounded-lg text-xs font-bold bg-emerald-600 text-white';
+        pill.textContent = 'Front Desk Staff';
+        regenBtn.classList.add('hidden');
+      }
+    }
+
+    function confirmRegenerateVenueQr() {
+      const randomSuffix = Math.random().toString(36).substring(2, 6).toUpperCase();
+      const newToken = `GYM-VENUE-MM-2026-${randomSuffix}`;
+      document.getElementById('venue-token-display').textContent = newToken;
+      closeModal('modal-regenerate-confirm');
+      showToast('success', `New Gym Venue QR code generated (${newToken})! Please print the updated entrance poster.`);
+    }
+
+    function openMemberPassModal(code, name, plan, status) {
+      document.getElementById('pass-modal-name').textContent = name;
+      document.getElementById('pass-modal-code').textContent = code;
+      document.getElementById('pass-modal-plan').textContent = `${plan} • ${status}`;
+      openModal('modal-member-pass');
+    }
+
+    function setLedgerFilter(filter) {
+      ledgerFilter = filter;
+      ['ALL', 'GRANTED', 'DENIED'].forEach(f => {
+        document.getElementById('lfilter-' + f).className = f === filter
+          ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-[#0B0D11] text-white'
+          : 'px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-100 text-gray-700 hover:bg-gray-200';
+      });
+      renderLedgerTable();
+    }
+
+    function switchTab(tab) {
+      document.getElementById('view-backoffice').classList.toggle('hidden', tab !== 'backoffice');
+      document.getElementById('view-member-qr').classList.toggle('hidden', tab !== 'member-qr');
+      document.getElementById('tab-backoffice').className = tab === 'backoffice'
+        ? 'px-3.5 py-1.5 rounded-md text-xs font-semibold transition bg-blue-600 text-white'
+        : 'px-3.5 py-1.5 rounded-md text-xs font-semibold transition text-gray-300 hover:text-white';
+      document.getElementById('tab-member-qr').className = tab === 'member-qr'
+        ? 'px-3.5 py-1.5 rounded-md text-xs font-semibold transition bg-blue-600 text-white'
+        : 'px-3.5 py-1.5 rounded-md text-xs font-semibold transition text-gray-300 hover:text-white';
+    }
+
+    function toggleKebab(event, id) {
+      event.stopPropagation();
+      const el = document.getElementById(id);
+      const isHidden = el.classList.contains('hidden');
+      closeAllKebabs();
+      if (isHidden) el.classList.remove('hidden');
+    }
+
+    function closeAllKebabs() {
+      document.querySelectorAll('.kebab-dropdown').forEach(d => d.classList.add('hidden'));
+    }
+
+    document.addEventListener('click', () => closeAllKebabs());
+
+    function openModal(id) {
+      document.getElementById(id).classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    function showToast(type, message) {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const styles = {
+        success: 'bg-[#0B0D11] border-l-4 border-emerald-500 text-white',
+        warning: 'bg-[#0B0D11] border-l-4 border-amber-500 text-white',
+        error:   'bg-[#0B0D11] border-l-4 border-rose-500 text-white',
+        info:    'bg-[#0B0D11] border-l-4 border-blue-500 text-white'
+      };
+      toast.className = `pointer-events-auto p-3.5 rounded-xl shadow-xl border border-gray-800 flex items-start justify-between gap-3 text-xs font-medium ${styles[type] || styles.info}`;
+      toast.innerHTML = `<span>${message}</span><button onclick="this.parentElement.remove()" class="text-gray-400 hover:text-white font-bold">✕</button>`;
+      container.appendChild(toast);
+      setTimeout(() => { if (toast.parentElement) toast.remove(); }, 4500);
+    }
+
+    // Initial render
+    renderLedgerTable();
+  </script>
+</body>
+</html>

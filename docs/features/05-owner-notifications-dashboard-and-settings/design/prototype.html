@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mad Max Gym — Feature 05 Prototype (Owner Notifications, Analytics Dashboard & Admin Settings)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #F3F4F6;
+      color: #0B0D11;
+    }
+    .font-mono-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .btn-tactile-royal {
+      background: linear-gradient(180deg, #3B82F6 0%, #2563EB 60%, #1D4ED8 100%);
+      border-top: 1px solid rgba(255, 255, 255, 0.30);
+      box-shadow: 0 2px 0 #1E3A8A, 0 4px 10px rgba(37, 99, 235, 0.25);
+      transition: all 75ms cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .btn-tactile-royal:active {
+      transform: translateY(2px);
+      box-shadow: 0 0 0 #1E3A8A, inset 0 2px 4px rgba(0, 0, 0, 0.35);
+    }
+    @keyframes shimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+    .skeleton-shimmer {
+      background: linear-gradient(90deg, #E5E7EB 25%, #F3F4F6 50%, #E5E7EB 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.4s infinite linear;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- TOP PROTOTYPE CONTROLLER BAR WITH GLOBAL OWNER NOTIFICATION BELL -->
+  <header class="bg-[#0B0D11] text-white border-b border-gray-800 px-4 py-2.5 sticky top-0 z-40 shadow-lg">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <img src="../../../assets/mad-max-icon.svg" alt="Mad Max Gym Icon" class="w-9 h-9 object-contain" />
+        <div>
+          <div class="text-xs font-bold uppercase tracking-wider text-blue-400">Feature 05 Interactive Design Prototype</div>
+          <div class="text-sm font-bold text-white">Owner In-App Notifications, Analytics Dashboard &amp; System Settings</div>
+        </div>
+      </div>
+
+      <!-- Screen Switcher Pills -->
+      <nav class="flex flex-wrap items-center gap-1.5 bg-gray-900 p-1 rounded-lg border border-gray-800">
+        <button onclick="switchScreen('dashboard')" id="tab-dashboard" class="px-3.5 py-1.5 rounded-md text-xs font-semibold transition bg-blue-600 text-white">
+          1. Analytics &amp; Notifications Dashboard
+        </button>
+        <button onclick="switchScreen('settings')" id="tab-settings" class="px-3.5 py-1.5 rounded-md text-xs font-semibold transition text-gray-300 hover:text-white">
+          2. Settings (Gym Profile &amp; Audit Logs)
+        </button>
+      </nav>
+
+      <!-- Global Top-Right Owner Notification Bell + Live Trigger -->
+      <div class="flex items-center gap-2">
+        <button onclick="simulateIncomingNotification()" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-900/60 text-emerald-300 border border-emerald-700 hover:bg-emerald-800/70">
+          + Simulate New Notification
+        </button>
+
+        <button onclick="openNotificationDrawer()" class="relative px-3.5 py-1.5 rounded-xl bg-gray-900 hover:bg-gray-800 border border-gray-700 flex items-center gap-2 text-xs font-bold text-white transition">
+          <svg class="w-4 h-4 text-blue-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span>Notifications</span>
+          <span id="bell-unread-badge" class="px-1.5 py-0.5 rounded-full text-[10px] font-mono-num font-extrabold bg-blue-600 text-white">
+            4
+          </span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- TOAST NOTIFICATION STACK -->
+  <div id="toast-container" class="fixed top-16 right-5 z-[80] flex flex-col gap-2.5 w-96 max-w-[calc(100vw-2.5rem)] pointer-events-none"></div>
+
+  <main class="flex-1 flex flex-col">
+
+    <section class="flex-1 flex min-h-[calc(100vh-56px)]">
+
+      <!-- Clean, Understandable Collapsible Sidebar Navigation (UD-016) -->
+      <aside class="w-60 bg-[#0B0D11] text-white border-r border-gray-800 p-4 hidden md:flex flex-col justify-between">
+        <div>
+          <div class="px-2 pb-4 mb-4 border-b border-gray-800 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <img src="../../../assets/mad-max-icon.svg" alt="Mad Max Gym" class="w-7 h-7 object-contain" />
+              <span class="text-sm font-extrabold tracking-tight text-white">MAD MAX <span class="text-blue-500">GYM</span></span>
+            </div>
+            <span id="sidebar-role-pill" class="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-950 text-blue-300 border border-blue-700">
+              Gym Owner
+            </span>
+          </div>
+
+          <div class="space-y-1 text-xs font-medium">
+            <button id="side-btn-dashboard" type="button" onclick="switchScreen('dashboard')" class="w-full px-3 py-2.5 rounded-lg bg-blue-600 text-white font-semibold flex items-center gap-3 text-left shadow">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+              <span>Dashboard</span>
+            </button>
+
+            <button type="button" onclick="showToast('info', 'Members screen was designed in Feature 03.')" class="w-full px-3 py-2.5 rounded-lg text-gray-400 hover:text-white hover:bg-gray-900 flex items-center gap-3 text-left transition">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              <span>Members</span>
+            </button>
+
+            <button type="button" onclick="showToast('info', 'Membership Plans was designed in Feature 02.')" class="w-full px-3 py-2.5 rounded-lg text-gray-400 hover:text-white hover:bg-gray-900 flex items-center gap-3 text-left transition">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+              <span>Membership Plans</span>
+            </button>
+
+            <button type="button" onclick="showToast('info', 'Attendance was designed in Feature 04.')" class="w-full px-3 py-2.5 rounded-lg text-gray-400 hover:text-white hover:bg-gray-900 flex items-center gap-3 text-left transition">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h7v7h-7z"/></svg>
+              <span>Attendance</span>
+            </button>
+
+            <button type="button" onclick="showToast('info', 'Staff Management was designed in Feature 01.')" class="w-full px-3 py-2.5 rounded-lg text-gray-400 hover:text-white hover:bg-gray-900 flex items-center gap-3 text-left transition">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              <span>Staff Management</span>
+            </button>
+
+            <button id="side-btn-settings" type="button" onclick="switchScreen('settings')" class="w-full px-3 py-2.5 rounded-lg text-gray-400 hover:text-white hover:bg-gray-900 flex items-center gap-3 text-left transition">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+              <span>Settings</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="pt-4 border-t border-gray-800 text-xs text-gray-400">
+          <button onclick="showToast('info', 'Signed out safely.')" class="w-full px-3 py-2.5 rounded-lg bg-gray-900 hover:bg-gray-800 text-rose-400 font-semibold flex items-center gap-2.5">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            <span>Log Out</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- =============================================================== -->
+      <!-- SCREEN 1: OWNER ANALYTICS & NOTIFICATIONS DASHBOARD (/dashboard)-->
+      <!-- =============================================================== -->
+      <div id="screen-dashboard" class="flex-1 p-6 lg:p-8 max-w-6xl mx-auto w-full space-y-6">
+
+        <!-- Role & Timeframe Simulator Bar -->
+        <div class="bg-white border border-gray-300 rounded-xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="text-[11px] font-bold uppercase tracking-wider text-gray-500">Dashboard &amp; Role Simulator (US-DASH-01 to US-DASH-03)</div>
+            <div class="text-xs text-gray-600 mt-0.5">Filter analytics by period, open the 540px Notification Drawer, or test role restrictions:</div>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button onclick="setDashRole('OWNER')" id="btn-dash-owner" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white">View as Gym Owner</button>
+            <button onclick="setDashRole('ADMIN')" id="btn-dash-admin" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-100 text-gray-800">View as Administrator</button>
+            <button onclick="showToast('warning', 'Access restricted: Front Desk Staff cannot view the executive Dashboard.')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-50 text-amber-800 border border-amber-300">Simulate Staff Guard</button>
+            <button onclick="toggleDashboardSkeleton()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-gray-100 text-gray-700">Toggle Shimmer Skeleton</button>
+          </div>
+        </div>
+
+        <!-- Dashboard Header + Timeframe Filter Pills -->
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h1 class="text-2xl font-bold text-[#0B0D11]">Dashboard</h1>
+            <p class="text-sm text-gray-600">
+              Live membership analytics, two-way QR attendance traffic, and in-app owner notifications.
+            </p>
+          </div>
+
+          <div class="flex items-center gap-1.5 bg-white p-1 rounded-xl border border-gray-300 shadow-sm">
+            <button onclick="setDashPeriod('today')" id="period-today" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#0B0D11] text-white">Today</button>
+            <button onclick="setDashPeriod('7d')" id="period-7d" class="px-3 py-1.5 rounded-lg text-xs font-bold text-gray-700 hover:bg-gray-100">Last 7 Days</button>
+            <button onclick="setDashPeriod('month')" id="period-month" class="px-3 py-1.5 rounded-lg text-xs font-bold text-gray-700 hover:bg-gray-100">This Month</button>
+            <button onclick="setDashPeriod('all')" id="period-all" class="px-3 py-1.5 rounded-lg text-xs font-bold text-gray-700 hover:bg-gray-100">All Time</button>
+          </div>
+        </div>
+
+        <div id="dashboard-content" class="space-y-6">
+
+          <!-- 4 KPI SUMMARY CARDS -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-white border border-gray-300 rounded-2xl p-5 shadow-sm">
+              <div class="text-xs font-semibold text-gray-500">Active Memberships</div>
+              <div id="kpi-active-subs" class="text-2xl font-extrabold font-mono-num text-emerald-700 mt-1">148</div>
+              <div class="text-[11px] text-gray-500 mt-1">+12 new enrollments in period</div>
+            </div>
+
+            <div class="bg-white border border-blue-300 bg-blue-50/40 rounded-2xl p-5 shadow-sm">
+              <div class="text-xs font-bold text-blue-800">Pending Plan Requests</div>
+              <div class="text-2xl font-extrabold font-mono-num text-blue-600 mt-1">3</div>
+              <div class="text-[11px] text-blue-800 mt-1">Awaiting front-desk activation</div>
+            </div>
+
+            <div class="bg-white border border-gray-300 rounded-2xl p-5 shadow-sm">
+              <div class="text-xs font-semibold text-gray-500">Total QR Check-Ins</div>
+              <div id="kpi-qr-checkins" class="text-2xl font-extrabold font-mono-num text-[#0B0D11] mt-1">34</div>
+              <div class="text-[11px] text-gray-500 mt-1">19 Self-Scans • 15 Staff Scans</div>
+            </div>
+
+            <div class="bg-white border border-amber-300 bg-amber-50/40 rounded-2xl p-5 shadow-sm">
+              <div class="text-xs font-bold text-amber-900">Expiring Soon (≤ 3 Days)</div>
+              <div class="text-2xl font-extrabold font-mono-num text-amber-700 mt-1">5</div>
+              <div class="text-[11px] text-amber-900 mt-1">+2 Frozen memberships on hold</div>
+            </div>
+          </div>
+
+          <!-- CHARTS & LIVE RECENT NOTIFICATIONS GRID -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+            <!-- Left Column (7 cols): Peak Check-In Hours & Plan Distribution -->
+            <div class="lg:col-span-7 space-y-6">
+              <!-- Peak Check-In Hours Bar Chart -->
+              <div class="bg-white border border-gray-300 rounded-2xl p-5 shadow-sm">
+                <div class="flex items-center justify-between mb-4">
+                  <div>
+                    <h3 class="text-base font-bold text-[#0B0D11]">Peak QR Check-In Hours (6 AM – 10 PM)</h3>
+                    <p class="text-xs text-gray-500">Combined Staff Scans (Member QR) and Member Self Check-Ins (Gym QR)</p>
+                  </div>
+                  <span class="px-2.5 py-1 rounded-md bg-blue-50 text-blue-700 font-mono-num text-xs font-bold">Peak: 5:00 PM – 7:00 PM</span>
+                </div>
+
+                <!-- Bar Chart Visual -->
+                <div class="h-40 flex items-end justify-between gap-2 pt-4 px-2 border-b border-gray-200">
+                  <div class="flex-1 flex flex-col items-center gap-1">
+                    <div class="w-full bg-blue-200 rounded-t-md" style="height: 35%;"></div>
+                    <span class="text-[10px] font-mono-num text-gray-500">6A</span>
+                  </div>
+                  <div class="flex-1 flex flex-col items-center gap-1">
+                    <div class="w-full bg-blue-400 rounded-t-md" style="height: 60%;"></div>
+                    <span class="text-[10px] font-mono-num text-gray-500">8A</span>
+                  </div>
+                  <div class="flex-1 flex flex-col items-center gap-1">
+                    <div class="w-full bg-blue-300 rounded-t-md" style="height: 45%;"></div>
+                    <span class="text-[10px] font-mono-num text-gray-500">10A</span>
+                  </div>
+                  <div class="flex-1 flex flex-col items-center gap-1">
+                    <div class="w-full bg-gray-300 rounded-t-md" style="height: 28%;"></div>
+                    <span class="text-[10px] font-mono-num text-gray-500">12P</span>
+                  </div>
+                  <div class="flex-1 flex flex-col items-center gap-1">
+                    <div class="w-full bg-gray-300 rounded-t-md" style="height: 32%;"></div>
+                    <span class="text-[10px] font-mono-num text-gray-500">2P</span>
+                  </div>
+                  <div class="flex-1 flex flex-col items-center gap-1">
+                    <div class="w-full bg-blue-500 rounded-t-md" style="height: 70%;"></div>
+                    <span class="text-[10px] font-mono-num text-gray-500">4P</span>
+                  </div>
+                  <div class="flex-1 flex flex-col items-center gap-1">
+                    <div class="w-full bg-blue-600 rounded-t-md shadow" style="height: 96%;"></div>
+                    <span class="text-[10px] font-mono-num font-bold text-blue-600">6P</span>
+                  </div>
+                  <div class="flex-1 flex flex-col items-center gap-1">
+                    <div class="w-full bg-blue-500 rounded-t-md" style="height: 78%;"></div>
+                    <span class="text-[10px] font-mono-num text-gray-500">8P</span>
+                  </div>
+                  <div class="flex-1 flex flex-col items-center gap-1">
+                    <div class="w-full bg-gray-300 rounded-t-md" style="height: 24%;"></div>
+                    <span class="text-[10px] font-mono-num text-gray-500">10P</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Active Membership Plan Distribution Card -->
+              <div class="bg-white border border-gray-300 rounded-2xl p-5 shadow-sm space-y-3">
+                <h3 class="text-base font-bold text-[#0B0D11]">Active Subscribers by Membership Plan</h3>
+                <div class="space-y-2.5 text-xs">
+                  <div>
+                    <div class="flex justify-between font-semibold mb-1">
+                      <span>Month Access (30 Days — ₱1,500.00)</span>
+                      <span class="font-mono-num text-blue-600">78 members (53%)</span>
+                    </div>
+                    <div class="w-full h-2.5 rounded-full bg-gray-100 overflow-hidden"><div class="h-full bg-blue-600 rounded-full" style="width: 53%;"></div></div>
+                  </div>
+                  <div>
+                    <div class="flex justify-between font-semibold mb-1">
+                      <span>90-Days Access (90 Days — ₱4,000.00)</span>
+                      <span class="font-mono-num text-gray-800">30 members (20%)</span>
+                    </div>
+                    <div class="w-full h-2.5 rounded-full bg-gray-100 overflow-hidden"><div class="h-full bg-blue-500 rounded-full" style="width: 20%;"></div></div>
+                  </div>
+                  <div>
+                    <div class="flex justify-between font-semibold mb-1">
+                      <span>Week Access (7 Days — ₱500.00)</span>
+                      <span class="font-mono-num text-gray-800">26 members (18%)</span>
+                    </div>
+                    <div class="w-full h-2.5 rounded-full bg-gray-100 overflow-hidden"><div class="h-full bg-blue-400 rounded-full" style="width: 18%;"></div></div>
+                  </div>
+                  <div>
+                    <div class="flex justify-between font-semibold mb-1">
+                      <span>Day Access (1 Day — ₱150.00)</span>
+                      <span class="font-mono-num text-gray-800">14 members (9%)</span>
+                    </div>
+                    <div class="w-full h-2.5 rounded-full bg-gray-100 overflow-hidden"><div class="h-full bg-gray-400 rounded-full" style="width: 9%;"></div></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Column (5 cols): Live Owner In-App Notification Feed on Dashboard (UD-023) -->
+            <div class="lg:col-span-5 bg-white border border-gray-300 rounded-2xl p-5 shadow-sm flex flex-col justify-between space-y-4">
+              <div>
+                <div class="flex items-center justify-between pb-3 border-b border-gray-200">
+                  <div>
+                    <h3 class="text-base font-bold text-[#0B0D11]">Owner In-App Notifications</h3>
+                    <p class="text-xs text-gray-500">Live feed across all 4 trigger categories</p>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <button onclick="markAllNotificationsRead()" class="text-xs font-semibold text-blue-600 hover:text-blue-800">
+                      Mark All Read
+                    </button>
+                    <button onclick="openNotificationDrawer()" class="px-2.5 py-1 rounded-lg bg-gray-100 hover:bg-gray-200 text-xs font-bold text-gray-800">
+                      Open Drawer →
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Dashboard Notification Items List -->
+                <div id="dashboard-notif-list" class="divide-y divide-gray-200 max-h-[360px] overflow-y-auto mt-2"></div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- ACTIONABLE TABLE: PENDING PLAN REQUESTS & EXPIRING SOON MEMBERSHIPS (First-Column Name Kebab per UD-015) -->
+          <div class="bg-white border border-gray-300 rounded-2xl overflow-visible shadow-sm">
+            <div class="p-5 border-b border-gray-200 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 class="text-base font-bold text-[#0B0D11]">Action Required: Pending Plan Requests &amp; Expiring Soon (≤ 3 Days)</h3>
+                <p class="text-xs text-gray-500">Click the Kebab icon (⋮) next to any member's Name to approve their request or stack an early renewal.</p>
+              </div>
+            </div>
+
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-gray-50 border-b border-gray-200 text-[11px] font-bold uppercase tracking-wider text-gray-600">
+                  <th class="py-3.5 px-5">Name</th>
+                  <th class="py-3.5 px-4">Plan &amp; Price</th>
+                  <th class="py-3.5 px-4">Validity / Remaining</th>
+                  <th class="py-3.5 px-5 text-right">Status</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-gray-200 text-sm">
+                <!-- Row 1: Pending Plan Request -->
+                <tr class="hover:bg-blue-50/40">
+                  <td class="py-3.5 px-5">
+                    <div class="flex items-center justify-between gap-3">
+                      <div>
+                        <div class="font-bold text-[#0B0D11]">Gabriel Lim</div>
+                        <div class="font-mono-num text-xs text-blue-600 font-semibold">MEM-2026-0002</div>
+                      </div>
+                      <div class="relative">
+                        <button type="button" onclick="toggleKebab(event, 'dkebab-1')" class="w-8 h-8 rounded-lg hover:bg-gray-100 flex items-center justify-center text-gray-500 hover:text-gray-900">
+                          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+                        </button>
+                        <div id="dkebab-1" class="kebab-dropdown hidden absolute right-0 mt-1.5 w-52 bg-white border border-gray-200 rounded-xl shadow-xl py-1.5 z-30 text-xs font-semibold">
+                          <button type="button" onclick="closeAllKebabs(); showToast('success', 'Approved 90-Days Access for Gabriel Lim!')" class="w-full px-3.5 py-2 text-left text-blue-700 hover:bg-blue-50 font-bold">
+                            ✓ Approve Pending Request
+                          </button>
+                          <button type="button" onclick="closeAllKebabs(); showToast('info', 'Opening Gabriel Lim\'s Member Profile...')" class="w-full px-3.5 py-2 text-left text-gray-700 hover:bg-gray-50">
+                            View Member Profile
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="py-3.5 px-4 text-xs font-semibold">90-Days Access (₱4,000.00)</td>
+                  <td class="py-3.5 px-4 font-mono-num text-xs text-blue-700 font-bold">Requested 12 mins ago</td>
+                  <td class="py-3.5 px-5 text-right">
+                    <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-800">Pending Approval</span>
+                  </td>
+                </tr>
+
+                <!-- Row 2: Expiring Soon -->
+                <tr class="hover:bg-blue-50/40">
+                  <td class="py-3.5 px-5">
+                    <div class="flex items-center justify-between gap-3">
+                      <div>
+                        <div class="font-bold text-[#0B0D11]">Camille Reyes Aquino</div>
+                        <div class="font-mono-num text-xs text-blue-600 font-semibold">MEM-2026-0003</div>
+                      </div>
+                      <div class="relative">
+                        <button type="button" onclick="toggleKebab(event, 'dkebab-2')" class="w-8 h-8 rounded-lg hover:bg-gray-100 flex items-center justify-center text-gray-500 hover:text-gray-900">
+                          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+                        </button>
+                        <div id="dkebab-2" class="kebab-dropdown hidden absolute right-0 mt-1.5 w-52 bg-white border border-gray-200 rounded-xl shadow-xl py-1.5 z-30 text-xs font-semibold">
+                          <button type="button" onclick="closeAllKebabs(); showToast('success', 'Opened date-stacked renewal for Camille Reyes Aquino.')" class="w-full px-3.5 py-2 text-left text-blue-700 hover:bg-blue-50 font-bold">
+                            Renew Membership Plan
+                          </button>
+                          <button type="button" onclick="closeAllKebabs(); showToast('info', 'Opening Member QR Pass...')" class="w-full px-3.5 py-2 text-left text-gray-700 hover:bg-gray-50">
+                            View Member QR Pass
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="py-3.5 px-4 text-xs font-semibold">Week Access (₱500.00)</td>
+                  <td class="py-3.5 px-4 font-mono-num text-xs text-amber-800 font-bold">2 Days Left (Ends Nov 24, 2026)</td>
+                  <td class="py-3.5 px-5 text-right">
+                    <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">Expiring Soon</span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+        </div>
+
+        <!-- Shimmer Skeleton Loader -->
+        <div id="dashboard-skeleton" class="hidden space-y-4">
+          <div class="grid grid-cols-4 gap-4">
+            <div class="h-24 rounded-2xl skeleton-shimmer"></div>
+            <div class="h-24 rounded-2xl skeleton-shimmer"></div>
+            <div class="h-24 rounded-2xl skeleton-shimmer"></div>
+            <div class="h-24 rounded-2xl skeleton-shimmer"></div>
+          </div>
+          <div class="h-64 rounded-2xl skeleton-shimmer"></div>
+        </div>
+
+      </div>
+
+      <!-- =============================================================== -->
+      <!-- SCREEN 2: SETTINGS (Gym Profile vs. Admin-Only Audit Logs)      -->
+      <!-- =============================================================== -->
+      <div id="screen-settings" class="hidden flex-1 p-6 lg:p-8 max-w-6xl mx-auto w-full space-y-6">
+
+        <!-- Role Comparison Simulator on Settings -->
+        <div class="bg-white border border-gray-300 rounded-xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="text-[11px] font-bold uppercase tracking-wider text-gray-500">Administrator vs. Gym Owner Settings Boundary (US-DASH-04 &amp; US-DASH-05)</div>
+            <div class="text-xs text-gray-600 mt-0.5"><strong>Gym Owner</strong> manages Gym Profile &amp; Venue QR. <strong>Administrator</strong> also views System Audit Logs.</div>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="setDashRole('OWNER')" id="btn-set-owner" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white">View as Gym Owner</button>
+            <button onclick="setDashRole('ADMIN')" id="btn-set-admin" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-100 text-gray-800">View as Administrator</button>
+          </div>
+        </div>
+
+        <div>
+          <h1 class="text-2xl font-bold text-[#0B0D11]">Settings</h1>
+          <p class="text-sm text-gray-600">Configure gym profile details, Static Gym Venue QR poster, and system audit logs.</p>
+        </div>
+
+        <!-- Settings Sub-Tabs (No Email SMTP Exposed in UI per UD-024) -->
+        <div class="flex flex-wrap gap-2 border-b border-gray-300 pb-3">
+          <button onclick="switchSettingsTab('profile')" id="stab-profile" class="px-4 py-2 rounded-xl text-xs font-bold bg-[#0B0D11] text-white">
+            1. Gym Profile &amp; Static Venue QR
+          </button>
+          <button onclick="switchSettingsTab('audit')" id="stab-audit" class="px-4 py-2 rounded-xl text-xs font-bold bg-white border border-gray-300 text-gray-700 hover:bg-gray-100">
+            2. System Audit Logs (Administrator Only)
+          </button>
+        </div>
+
+        <!-- SUB-TAB 1: GYM PROFILE & STATIC VENUE QR (Owner & Admin) -->
+        <div id="settings-tab-profile" class="bg-white border border-gray-300 rounded-2xl p-7 shadow-sm space-y-5">
+          <div class="border-b border-gray-200 pb-3">
+            <h3 class="text-lg font-bold text-[#0B0D11]">Gym Profile &amp; Entrance QR Configuration</h3>
+            <p class="text-xs text-gray-500">Accessible to both Gym Owner and Administrator.</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-gray-700 mb-1">Gym Name <span class="text-red-600">*</span></label>
+              <input type="text" value="Mad Max Gym" class="w-full px-3.5 py-2.5 rounded-lg border border-gray-300 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-gray-700 mb-1">Contact Phone Number <span class="text-red-600">*</span></label>
+              <input type="text" value="0917-800-9900" class="w-full px-3.5 py-2.5 rounded-lg border border-gray-300 text-sm font-mono-num" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold text-gray-700 mb-1">Branch Address <span class="text-red-600">*</span></label>
+              <input type="text" value="2nd Floor Iron Forge Bldg., Quezon Ave., Metro Manila" class="w-full px-3.5 py-2.5 rounded-lg border border-gray-300 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-gray-700 mb-1">Operating Hours</label>
+              <input type="text" value="6:00 AM – 10:00 PM Daily" class="w-full px-3.5 py-2.5 rounded-lg border border-gray-300 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-gray-700 mb-1">Expiring-Soon Alert Threshold (Days) <span class="text-red-600">*</span></label>
+              <input type="number" min="1" max="14" value="3" class="w-full px-3.5 py-2.5 rounded-lg border border-gray-300 text-sm font-mono-num" />
+            </div>
+          </div>
+
+          <div class="pt-3 border-t border-gray-200 flex justify-end">
+            <button onclick="showToast('success', 'Gym profile settings updated successfully.')" class="px-6 py-2.5 rounded-xl text-white font-bold text-xs btn-tactile-royal">
+              Save Gym Profile
+            </button>
+          </div>
+        </div>
+
+        <!-- SUB-TAB 2: SYSTEM AUDIT LOGS (Administrator Only — First-Column Name Kebab) -->
+        <div id="settings-tab-audit" class="hidden space-y-4">
+          <div id="audit-owner-locked" class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-6 text-amber-950 space-y-2">
+            <div class="text-xs font-extrabold uppercase tracking-wider text-amber-800">● Protected System Audit Trail</div>
+            <h3 class="text-lg font-bold">Administrator Only — System Audit Logs</h3>
+            <p class="text-xs text-amber-900">
+              System-wide security audit logs are restricted to the <strong>Administrator</strong>. Click <strong>"View as Administrator"</strong> above to inspect the audit log table.
+            </p>
+          </div>
+
+          <div id="audit-admin-table" class="hidden bg-white border border-gray-300 rounded-2xl overflow-visible shadow-sm">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-gray-50 border-b border-gray-200 text-[11px] font-bold uppercase tracking-wider text-gray-600">
+                  <th class="py-3.5 px-5">Name</th>
+                  <th class="py-3.5 px-4">Role</th>
+                  <th class="py-3.5 px-4">Action Summary</th>
+                  <th class="py-3.5 px-5 text-right">Timestamp</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-gray-200 text-sm">
+                <tr class="hover:bg-blue-50/40">
+                  <td class="py-3.5 px-5">
+                    <div class="flex items-center justify-between gap-3">
+                      <span class="font-bold text-[#0B0D11]">Marcus Aurelius Vance</span>
+                      <div class="relative">
+                        <button type="button" onclick="toggleKebab(event, 'akebab-1')" class="w-8 h-8 rounded-lg hover:bg-gray-100 flex items-center justify-center text-gray-500">
+                          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+                        </button>
+                        <div id="akebab-1" class="kebab-dropdown hidden absolute right-0 mt-1.5 w-48 bg-white border border-gray-200 rounded-xl shadow-xl py-1.5 z-30 text-xs font-semibold">
+                          <button type="button" onclick="closeAllKebabs(); showToast('info', 'Audit payload: Regenerated Venue QR token to GYM-VENUE-MM-2026-A9F2.')" class="w-full px-3.5 py-2 text-left text-gray-700 hover:bg-blue-50">
+                            View Audit Details
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="py-3.5 px-4"><span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-800">Gym Owner</span></td>
+                  <td class="py-3.5 px-4 text-xs text-gray-800 font-medium">Regenerated Static Gym Venue QR Token</td>
+                  <td class="py-3.5 px-5 text-right font-mono-num text-xs text-gray-500">Today, 11:02 AM</td>
+                </tr>
+                <tr class="hover:bg-blue-50/40">
+                  <td class="py-3.5 px-5">
+                    <div class="flex items-center justify-between gap-3">
+                      <span class="font-bold text-[#0B0D11]">Bianca Navarro</span>
+                      <div class="relative">
+                        <button type="button" onclick="toggleKebab(event, 'akebab-2')" class="w-8 h-8 rounded-lg hover:bg-gray-100 flex items-center justify-center text-gray-500">
+                          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+                        </button>
+                        <div id="akebab-2" class="kebab-dropdown hidden absolute right-0 mt-1.5 w-48 bg-white border border-gray-200 rounded-xl shadow-xl py-1.5 z-30 text-xs font-semibold">
+                          <button type="button" onclick="closeAllKebabs(); showToast('info', 'Audit payload: Froze membership for Elena Marie Cruz (Medical or Injury Recovery).')" class="w-full px-3.5 py-2 text-left text-gray-700 hover:bg-blue-50">
+                            View Audit Details
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="py-3.5 px-4"><span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-gray-200 text-gray-800">Front Desk Staff</span></td>
+                  <td class="py-3.5 px-4 text-xs text-gray-800 font-medium">Froze Membership for Elena Marie Cruz (Medical or Injury Recovery)</td>
+                  <td class="py-3.5 px-5 text-right font-mono-num text-xs text-gray-500">Today, 09:28 AM</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- 540px SLIDE-IN OWNER NOTIFICATION DRAWER (NotificationDrawer — UD-023)-->
+  <!-- ===================================================================== -->
+  <div id="drawer-notifications" class="hidden fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-[1px]">
+    <div class="w-full max-w-[540px] bg-white h-full flex flex-col justify-between shadow-2xl">
+      <div class="px-7 py-5 border-b border-gray-200 bg-[#0B0D11] text-white flex items-start justify-between">
+        <div>
+          <h3 class="text-lg font-bold">Owner In-App Notification Center</h3>
+          <p class="text-xs text-gray-400 mt-0.5">
+            Real-time alerts for registrations, plan requests, expiring subscriptions, QR attendance, and staff actions.
+          </p>
+        </div>
+        <button onclick="closeNotificationDrawer()" class="text-gray-400 hover:text-white text-sm font-bold">✕</button>
+      </div>
+
+      <!-- Category Filter Pills (Displays Reference Table description per UD-016) -->
+      <div class="px-7 py-3 bg-gray-50 border-b border-gray-200 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap gap-1.5">
+          <button onclick="setNotifFilter('ALL')" id="nfilter-ALL" class="px-2.5 py-1 rounded-md text-xs font-bold bg-[#0B0D11] text-white">All</button>
+          <button onclick="setNotifFilter('NEW_REGISTRATION_OR_REQUEST')" id="nfilter-NEW_REGISTRATION_OR_REQUEST" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-white border border-gray-300 text-gray-700">Registrations &amp; Requests</button>
+          <button onclick="setNotifFilter('SUBSCRIPTION_EXPIRY_ALERT')" id="nfilter-SUBSCRIPTION_EXPIRY_ALERT" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-white border border-gray-300 text-gray-700">Expiry Alerts</button>
+          <button onclick="setNotifFilter('ATTENDANCE_ALERT')" id="nfilter-ATTENDANCE_ALERT" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-white border border-gray-300 text-gray-700">Attendance Alerts</button>
+          <button onclick="setNotifFilter('STAFF_ACTION_AUDIT')" id="nfilter-STAFF_ACTION_AUDIT" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-white border border-gray-300 text-gray-700">Staff Actions</button>
+        </div>
+        <button onclick="markAllNotificationsRead()" class="text-xs font-bold text-blue-600 hover:text-blue-800">Mark All Read</button>
+      </div>
+
+      <!-- Notification Feed Body -->
+      <div id="drawer-notif-list" class="p-6 overflow-y-auto divide-y divide-gray-200 flex-1"></div>
+
+      <div class="px-7 py-4 border-t border-gray-200 bg-gray-50 flex justify-end">
+        <button onclick="closeNotificationDrawer()" class="px-5 py-2 rounded-xl bg-[#0B0D11] text-white text-xs font-bold">
+          Close Notification Center
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentDashRole = 'OWNER'; // 'OWNER' | 'ADMIN'
+    let notifFilter = 'ALL';
+
+    let notifications = [
+      {
+        id: 'n-1',
+        type_code: 'NEW_REGISTRATION_OR_REQUEST',
+        type_description: 'New Registration & Plan Request',
+        title: 'Pending Plan Request — Gabriel Lim (MEM-2026-0002)',
+        message: 'Gabriel Lim requested 90-Days Access (₱4,000.00) from the Member Portal.',
+        time: '12 mins ago',
+        is_read: false,
+        cta: 'Review & Approve Request'
+      },
+      {
+        id: 'n-2',
+        type_code: 'ATTENDANCE_ALERT',
+        type_description: 'QR Attendance & Denied Entry Alert',
+        title: 'Denied Entry Attempt — Marco Villanueva (MEM-2026-0005)',
+        message: 'Marco Villanueva attempted to check in with an Expired Day Access subscription.',
+        time: '28 mins ago',
+        is_read: false,
+        cta: 'Open Attendance Log'
+      },
+      {
+        id: 'n-3',
+        type_code: 'SUBSCRIPTION_EXPIRY_ALERT',
+        type_description: 'Expiring Soon & Expired Membership',
+        title: 'Membership Expiring in 2 Days — Camille Reyes Aquino',
+        message: 'Week Access for Camille Reyes Aquino (MEM-2026-0003) expires on Nov 24, 2026.',
+        time: '1 hour ago',
+        is_read: false,
+        cta: 'Stack Early Renewal'
+      },
+      {
+        id: 'n-4',
+        type_code: 'STAFF_ACTION_AUDIT',
+        type_description: 'Front-Desk Staff Action',
+        title: 'Membership Frozen by Front Desk Staff — Bianca Navarro',
+        message: 'Bianca Navarro placed Elena Marie Cruz (MEM-2026-0004) on hold (Medical or Injury Recovery).',
+        time: '2 hours ago',
+        is_read: false,
+        cta: 'View Member History'
+      }
+    ];
+
+    function renderNotifications() {
+      const unreadCount = notifications.filter(n => !n.is_read).length;
+      document.getElementById('bell-unread-badge').textContent = unreadCount;
+
+      const badgeColors = {
+        NEW_REGISTRATION_OR_REQUEST: 'bg-blue-100 text-blue-800',
+        SUBSCRIPTION_EXPIRY_ALERT: 'bg-amber-100 text-amber-800',
+        ATTENDANCE_ALERT: 'bg-rose-100 text-rose-800',
+        STAFF_ACTION_AUDIT: 'bg-gray-200 text-gray-800'
+      };
+
+      const renderItem = (n) => `
+        <div class="py-3.5 px-2 ${n.is_read ? 'opacity-75' : 'bg-blue-50/30'} rounded-xl transition">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeColors[n.type_code]}">${n.type_description}</span>
+            <span class="font-mono-num text-[11px] text-gray-500">${n.time}</span>
+          </div>
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="text-xs font-bold text-[#0B0D11] flex items-center gap-1.5">
+                ${!n.is_read ? '<span class="w-2 h-2 rounded-full bg-blue-600 inline-block"></span>' : ''}
+                <span>${n.title}</span>
+              </div>
+              <p class="text-xs text-gray-600 mt-0.5 leading-relaxed">${n.message}</p>
+            </div>
+          </div>
+          <div class="mt-2 flex items-center justify-between">
+            <button onclick="showToast('info', 'Navigating to: ${n.cta}'); markNotifRead('${n.id}');" class="text-xs font-bold text-blue-600 hover:text-blue-800">
+              ${n.cta} →
+            </button>
+            ${!n.is_read ? `<button onclick="markNotifRead('${n.id}')" class="text-[11px] text-gray-500 hover:text-gray-800 font-semibold">Mark Read</button>` : '<span class="text-[11px] text-gray-400">Read</span>'}
+          </div>
+        </div>
+      `;
+
+      document.getElementById('dashboard-notif-list').innerHTML = notifications.map(renderItem).join('');
+
+      const filtered = notifications.filter(n => notifFilter === 'ALL' || n.type_code === notifFilter);
+      document.getElementById('drawer-notif-list').innerHTML = filtered.map(renderItem).join('');
+    }
+
+    function markNotifRead(id) {
+      const n = notifications.find(x => x.id === id);
+      if (n) n.is_read = true;
+      renderNotifications();
+    }
+
+    function markAllNotificationsRead() {
+      notifications.forEach(n => n.is_read = true);
+      renderNotifications();
+      showToast('success', 'All notifications marked as read.');
+    }
+
+    function setNotifFilter(code) {
+      notifFilter = code;
+      ['ALL', 'NEW_REGISTRATION_OR_REQUEST', 'SUBSCRIPTION_EXPIRY_ALERT', 'ATTENDANCE_ALERT', 'STAFF_ACTION_AUDIT'].forEach(c => {
+        const btn = document.getElementById('nfilter-' + c);
+        if (btn) {
+          btn.className = c === code
+            ? 'px-2.5 py-1 rounded-md text-xs font-bold bg-[#0B0D11] text-white'
+            : 'px-2.5 py-1 rounded-md text-xs font-semibold bg-white border border-gray-300 text-gray-700';
+        }
+      });
+      renderNotifications();
+    }
+
+    function simulateIncomingNotification() {
+      const newNotif = {
+        id: 'n-' + Date.now(),
+        type_code: 'NEW_REGISTRATION_OR_REQUEST',
+        type_description: 'New Registration & Plan Request',
+        title: 'New Member Verified Email OTP — Rafael Santos Mendoza',
+        message: 'Rafael Santos Mendoza (MEM-2026-0014) completed email OTP registration.',
+        time: 'Just now',
+        is_read: false,
+        cta: 'View Member Profile'
+      };
+      notifications.unshift(newNotif);
+      renderNotifications();
+      showToast('info', 'New Owner Notification: Rafael Santos Mendoza completed email OTP registration!');
+    }
+
+    function openNotificationDrawer() {
+      document.getElementById('drawer-notifications').classList.remove('hidden');
+    }
+
+    function closeNotificationDrawer() {
+      document.getElementById('drawer-notifications').classList.add('hidden');
+    }
+
+    function switchScreen(screen) {
+      document.getElementById('screen-dashboard').classList.toggle('hidden', screen !== 'dashboard');
+      document.getElementById('screen-settings').classList.toggle('hidden', screen !== 'settings');
+      document.getElementById('tab-dashboard').className = screen === 'dashboard'
+        ? 'px-3.5 py-1.5 rounded-md text-xs font-semibold transition bg-blue-600 text-white'
+        : 'px-3.5 py-1.5 rounded-md text-xs font-semibold transition text-gray-300 hover:text-white';
+      document.getElementById('tab-settings').className = screen === 'settings'
+        ? 'px-3.5 py-1.5 rounded-md text-xs font-semibold transition bg-blue-600 text-white'
+        : 'px-3.5 py-1.5 rounded-md text-xs font-semibold transition text-gray-300 hover:text-white';
+
+      document.getElementById('side-btn-dashboard').className = screen === 'dashboard'
+        ? 'w-full px-3 py-2.5 rounded-lg bg-blue-600 text-white font-semibold flex items-center gap-3 text-left shadow'
+        : 'w-full px-3 py-2.5 rounded-lg text-gray-400 hover:text-white hover:bg-gray-900 flex items-center gap-3 text-left transition';
+      document.getElementById('side-btn-settings').className = screen === 'settings'
+        ? 'w-full px-3 py-2.5 rounded-lg bg-blue-600 text-white font-semibold flex items-center gap-3 text-left shadow'
+        : 'w-full px-3 py-2.5 rounded-lg text-gray-400 hover:text-white hover:bg-gray-900 flex items-center gap-3 text-left transition';
+    }
+
+    function setDashPeriod(period) {
+      ['today', '7d', 'month', 'all'].forEach(p => {
+        document.getElementById('period-' + p).className = p === period
+          ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-[#0B0D11] text-white'
+          : 'px-3 py-1.5 rounded-lg text-xs font-bold text-gray-700 hover:bg-gray-100';
+      });
+      const counts = { today: '34', '7d': '218', month: '892', all: '4,120' };
+      document.getElementById('kpi-qr-checkins').textContent = counts[period] || '34';
+    }
+
+    function setDashRole(role) {
+      currentDashRole = role;
+      const pill = document.getElementById('sidebar-role-pill');
+      const isAdmin = role === 'ADMIN';
+
+      pill.textContent = isAdmin ? 'Administrator' : 'Gym Owner';
+      pill.className = isAdmin
+        ? 'px-2 py-0.5 rounded text-[10px] font-bold bg-purple-950 text-purple-300 border border-purple-700'
+        : 'px-2 py-0.5 rounded text-[10px] font-bold bg-blue-950 text-blue-300 border border-blue-700';
+
+      document.getElementById('btn-dash-owner').className = !isAdmin ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white' : 'px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-100 text-gray-800';
+      document.getElementById('btn-dash-admin').className = isAdmin ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-purple-600 text-white' : 'px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-100 text-gray-800';
+      document.getElementById('btn-set-owner').className = !isAdmin ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white' : 'px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-100 text-gray-800';
+      document.getElementById('btn-set-admin').className = isAdmin ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-purple-600 text-white' : 'px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-100 text-gray-800';
+
+      document.getElementById('audit-owner-locked').classList.toggle('hidden', isAdmin);
+      document.getElementById('audit-admin-table').classList.toggle('hidden', !isAdmin);
+    }
+
+    function switchSettingsTab(tab) {
+      ['profile', 'audit'].forEach(t => {
+        document.getElementById('settings-tab-' + t).classList.toggle('hidden', t !== tab);
+        document.getElementById('stab-' + t).className = t === tab
+          ? 'px-4 py-2 rounded-xl text-xs font-bold bg-[#0B0D11] text-white'
+          : 'px-4 py-2 rounded-xl text-xs font-bold bg-white border border-gray-300 text-gray-700 hover:bg-gray-100';
+      });
+    }
+
+    function toggleDashboardSkeleton() {
+      document.getElementById('dashboard-content').classList.toggle('hidden');
+      document.getElementById('dashboard-skeleton').classList.toggle('hidden');
+    }
+
+    function togglePasswordVisibility(id) {
+      const el = document.getElementById(id);
+      el.type = el.type === 'password' ? 'text' : 'password';
+    }
+
+    function toggleKebab(event, id) {
+      event.stopPropagation();
+      const el = document.getElementById(id);
+      const isHidden = el.classList.contains('hidden');
+      closeAllKebabs();
+      if (isHidden) el.classList.remove('hidden');
+    }
+
+    function closeAllKebabs() {
+      document.querySelectorAll('.kebab-dropdown').forEach(d => d.classList.add('hidden'));
+    }
+
+    document.addEventListener('click', () => closeAllKebabs());
+
+    function showToast(type, message) {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const styles = {
+        success: 'bg-[#0B0D11] border-l-4 border-emerald-500 text-white',
+        warning: 'bg-[#0B0D11] border-l-4 border-amber-500 text-white',
+        error:   'bg-[#0B0D11] border-l-4 border-rose-500 text-white',
+        info:    'bg-[#0B0D11] border-l-4 border-blue-500 text-white'
+      };
+      toast.className = `pointer-events-auto p-3.5 rounded-xl shadow-xl border border-gray-800 flex items-start justify-between gap-3 text-xs font-medium ${styles[type] || styles.info}`;
+      toast.innerHTML = `<span>${message}</span><button onclick="this.parentElement.remove()" class="text-gray-400 hover:text-white font-bold">✕</button>`;
+      container.appendChild(toast);
+      setTimeout(() => { if (toast.parentElement) toast.remove(); }, 4500);
+    }
+
+    // Initial render
+    renderNotifications();
+  </script>
+</body>
+</html>

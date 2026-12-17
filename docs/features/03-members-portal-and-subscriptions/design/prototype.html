@@ -1,0 +1,1641 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mad Max Gym — Feature 03 Prototype (Members Directory, Dedicated Member Portal & Subscriptions)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #F3F4F6;
+      color: #0B0D11;
+    }
+    .font-mono-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .btn-tactile-royal {
+      background: linear-gradient(180deg, #3B82F6 0%, #2563EB 60%, #1D4ED8 100%);
+      border-top: 1px solid rgba(255, 255, 255, 0.30);
+      box-shadow: 0 2px 0 #1E3A8A, 0 4px 10px rgba(37, 99, 235, 0.25);
+      transition: all 75ms cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .btn-tactile-royal:active {
+      transform: translateY(2px);
+      box-shadow: 0 0 0 #1E3A8A, inset 0 2px 4px rgba(0, 0, 0, 0.35);
+    }
+    @keyframes shimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+    .skeleton-shimmer {
+      background: linear-gradient(90deg, #E5E7EB 25%, #F3F4F6 50%, #E5E7EB 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.4s infinite linear;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- TOP PROTOTYPE CONTROLLER BAR -->
+  <header class="bg-[#0B0D11] text-white border-b border-gray-800 px-4 py-2.5 sticky top-0 z-40 shadow-lg">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <img src="../../../assets/mad-max-icon.svg" alt="Mad Max Gym Icon" class="w-9 h-9 object-contain" />
+        <div>
+          <div class="text-xs font-bold uppercase tracking-wider text-blue-400">Feature 03 Interactive Design Prototype</div>
+          <div class="text-sm font-bold text-white">Members Directory, Dedicated Member Portal &amp; Subscription Lifecycle</div>
+        </div>
+      </div>
+
+      <!-- View Switcher Pills -->
+      <nav class="flex flex-wrap items-center gap-1.5 bg-gray-900 p-1 rounded-lg border border-gray-800">
+        <button onclick="switchWorkspace('backoffice')" id="tab-backoffice" class="px-3.5 py-1.5 rounded-md text-xs font-semibold transition bg-blue-600 text-white">
+          1. Backoffice Members Directory
+        </button>
+        <button onclick="switchWorkspace('portal')" id="tab-portal" class="px-3.5 py-1.5 rounded-md text-xs font-semibold transition text-gray-300 hover:text-white">
+          2. Dedicated Gym Member Portal
+        </button>
+      </nav>
+
+      <!-- Quick Modal & Toast Triggers -->
+      <div class="flex items-center gap-1.5">
+        <button onclick="openMemberDrawer('review')" class="px-2.5 py-1 rounded text-xs font-semibold bg-blue-600 text-white border border-blue-400 hover:bg-blue-500">
+          Review &amp; Confirm Member View
+        </button>
+        <button onclick="openFreezeModal('mem-1')" class="px-2.5 py-1 rounded text-xs font-semibold bg-amber-900/60 text-amber-300 border border-amber-700 hover:bg-amber-800/70">
+          Freeze Modal
+        </button>
+        <button onclick="openUnfreezeModal('mem-4')" class="px-2.5 py-1 rounded text-xs font-semibold bg-blue-900/60 text-blue-300 border border-blue-700 hover:bg-blue-800/70">
+          Unfreeze Modal
+        </button>
+        <button onclick="openApproveModal('mem-2')" class="px-2.5 py-1 rounded text-xs font-semibold bg-emerald-900/60 text-emerald-300 border border-emerald-700 hover:bg-emerald-800/70">
+          Approve Request Modal
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- TOAST NOTIFICATION STACK (TOP RIGHT) -->
+  <div id="toast-container" class="fixed top-16 right-5 z-[80] flex flex-col gap-2.5 w-96 max-w-[calc(100vw-2.5rem)] pointer-events-none"></div>
+
+  <main class="flex-1 flex flex-col">
+
+    <!-- =================================================================== -->
+    <!-- WORKSPACE 1: BACKOFFICE MEMBERS & SUBSCRIPTIONS DIRECTORY           -->
+    <!-- =================================================================== -->
+    <section id="workspace-backoffice" class="flex-1 flex min-h-[calc(100vh-56px)]">
+
+      <!-- Clean, Understandable Collapsible Sidebar Navigation (UD-016) -->
+      <aside class="w-60 bg-[#0B0D11] text-white border-r border-gray-800 p-4 hidden md:flex flex-col justify-between">
+        <div>
+          <div class="px-2 pb-4 mb-4 border-b border-gray-800 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <img src="../../../assets/mad-max-icon.svg" alt="Mad Max Gym" class="w-7 h-7 object-contain" />
+              <span class="text-sm font-extrabold tracking-tight text-white">MAD MAX <span class="text-blue-500">GYM</span></span>
+            </div>
+            <span id="sidebar-role-pill" class="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-950 text-blue-300 border border-blue-700">
+              Gym Owner
+            </span>
+          </div>
+
+          <div class="space-y-1 text-xs font-medium">
+            <button type="button" onclick="showToast('info', 'Dashboard screen will be delivered in Sprint 5.')" class="w-full px-3 py-2.5 rounded-lg text-gray-400 hover:text-white hover:bg-gray-900 flex items-center gap-3 text-left transition">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+              <span>Dashboard</span>
+            </button>
+
+            <button type="button" class="w-full px-3 py-2.5 rounded-lg bg-blue-600 text-white font-semibold flex items-center gap-3 text-left shadow">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              <span>Members</span>
+            </button>
+
+            <button type="button" onclick="showToast('info', 'Membership Plans was designed in Feature 02.')" class="w-full px-3 py-2.5 rounded-lg text-gray-400 hover:text-white hover:bg-gray-900 flex items-center gap-3 text-left transition">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+              <span>Membership Plans</span>
+            </button>
+
+            <button type="button" onclick="showToast('info', 'Attendance screen will be delivered in Sprint 4.')" class="w-full px-3 py-2.5 rounded-lg text-gray-400 hover:text-white hover:bg-gray-900 flex items-center gap-3 text-left transition">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h7v7h-7z"/></svg>
+              <span>Attendance</span>
+            </button>
+
+            <button id="nav-staff-btn" type="button" onclick="showToast('info', 'Staff Management was designed in Feature 01.')" class="w-full px-3 py-2.5 rounded-lg text-gray-400 hover:text-white hover:bg-gray-900 flex items-center gap-3 text-left transition">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              <span>Staff Management</span>
+            </button>
+
+            <button id="nav-settings-btn" type="button" onclick="showToast('info', 'Settings screen will be delivered in Sprint 5.')" class="w-full px-3 py-2.5 rounded-lg text-gray-400 hover:text-white hover:bg-gray-900 flex items-center gap-3 text-left transition">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+              <span>Settings</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="pt-4 border-t border-gray-800 text-xs text-gray-400">
+          <button onclick="showToast('info', 'Signed out safely.')" class="w-full px-3 py-2.5 rounded-lg bg-gray-900 hover:bg-gray-800 text-rose-400 font-semibold flex items-center gap-2.5">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            <span>Log Out</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- Main Backoffice Canvas -->
+      <div class="flex-1 p-6 lg:p-8 max-w-6xl mx-auto w-full space-y-5">
+
+        <!-- Interactive Role & Drawer Simulator Toolbar -->
+        <div class="bg-white border border-gray-300 rounded-xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="text-[11px] font-bold uppercase tracking-wider text-gray-500">4-Role Permissions &amp; Drawer Simulator (US-MEM-01 to US-MEM-04)</div>
+            <div class="text-xs text-gray-600 mt-0.5">Test <strong>Gym Owner / Administrator</strong> (includes Cancel Membership) vs. <strong>Front Desk Staff</strong> (Enroll/Approve/Freeze/Unfreeze only).</div>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button onclick="setBackofficeRole('OWNER')" id="btn-role-owner" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white">View as Gym Owner</button>
+            <button onclick="setBackofficeRole('ADMIN')" id="btn-role-admin" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-100 text-gray-800 hover:bg-gray-200">View as Administrator</button>
+            <button onclick="setBackofficeRole('STAFF')" id="btn-role-staff" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-100 text-gray-800 hover:bg-gray-200">View as Front Desk Staff</button>
+            <button onclick="openSubscriptionDrawer('mem-1')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">Open SubscriptionDrawer</button>
+            <button onclick="toggleMembersSkeleton()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-gray-100 text-gray-700 hover:bg-gray-200">Toggle Shimmer Skeleton</button>
+          </div>
+        </div>
+
+        <!-- Screen Header -->
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h1 class="text-2xl font-bold text-[#0B0D11]">Members</h1>
+            <p class="text-sm text-gray-600">
+              Register walk-in members, approve pending plan requests, stack early renewals, and manage membership freezes.
+            </p>
+          </div>
+          <button onclick="openMemberDrawer('create')" class="px-5 py-2.5 rounded-xl text-white font-bold text-sm btn-tactile-royal">
+            + Add Walk-In Member
+          </button>
+        </div>
+
+        <!-- KPI Summary Strip -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-white border border-gray-300 rounded-xl p-4 shadow-sm">
+            <div class="text-xs font-semibold text-gray-500">Total Members</div>
+            <div id="kpi-total-members" class="text-2xl font-extrabold font-mono-num text-[#0B0D11] mt-1">6</div>
+            <div class="text-[11px] text-gray-500 mt-0.5">Self-Registered &amp; Walk-Ins</div>
+          </div>
+          <div class="bg-white border border-gray-300 rounded-xl p-4 shadow-sm">
+            <div class="text-xs font-semibold text-gray-500">Active Memberships</div>
+            <div id="kpi-active-members" class="text-2xl font-extrabold font-mono-num text-emerald-700 mt-1">3</div>
+            <div class="text-[11px] text-gray-500 mt-0.5">Eligible for QR Attendance</div>
+          </div>
+          <div class="bg-white border border-blue-300 bg-blue-50/40 rounded-xl p-4 shadow-sm">
+            <div class="text-xs font-bold text-blue-700">Pending Plan Requests</div>
+            <div id="kpi-pending-members" class="text-2xl font-extrabold font-mono-num text-blue-600 mt-1">1</div>
+            <div class="text-[11px] text-blue-700 mt-0.5">Awaiting Front-Desk Approval</div>
+          </div>
+          <div class="bg-white border border-amber-300 bg-amber-50/40 rounded-xl p-4 shadow-sm">
+            <div class="text-xs font-bold text-amber-800">Expiring Soon (≤ 3 Days)</div>
+            <div class="text-2xl font-extrabold font-mono-num text-amber-700 mt-1">1</div>
+            <div class="text-[11px] text-amber-800 mt-0.5">Ready for Date-Stacked Renewal</div>
+          </div>
+        </div>
+
+        <!-- Search & Status Filter Pills -->
+        <div class="bg-white border border-gray-300 rounded-xl p-3.5 shadow-sm flex flex-wrap items-center justify-between gap-3">
+          <div class="relative flex-1 min-w-[240px]">
+            <svg class="w-4 h-4 text-gray-400 absolute left-3.5 top-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input id="member-search" type="text" oninput="renderMembersTable()" placeholder="Search by member name, MEM-YYYY-XXXX, phone, or email..."
+              class="w-full pl-9 pr-3.5 py-2 rounded-lg border border-gray-300 text-xs focus:outline-none focus:ring-2 focus:ring-blue-600" />
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button onclick="setMemberFilter('ALL')" id="mfilter-ALL" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[#0B0D11] text-white">All Members</button>
+            <button onclick="setMemberFilter('PENDING')" id="mfilter-PENDING" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-gray-100 text-gray-700 hover:bg-gray-200">Pending Approval</button>
+            <button onclick="setMemberFilter('ACTIVE')" id="mfilter-ACTIVE" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-gray-100 text-gray-700 hover:bg-gray-200">Active</button>
+            <button onclick="setMemberFilter('EXPIRING_SOON')" id="mfilter-EXPIRING_SOON" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-gray-100 text-gray-700 hover:bg-gray-200">Expiring Soon</button>
+            <button onclick="setMemberFilter('FROZEN')" id="mfilter-FROZEN" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-gray-100 text-gray-700 hover:bg-gray-200">Frozen</button>
+            <button onclick="setMemberFilter('EXPIRED')" id="mfilter-EXPIRED" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-gray-100 text-gray-700 hover:bg-gray-200">Expired</button>
+          </div>
+        </div>
+
+        <!-- Members Table Card (First-Column Name + Trailing Kebab Dropdown per UD-015) -->
+        <div class="bg-white border border-gray-300 rounded-2xl overflow-visible shadow-sm">
+          <div id="members-table-wrapper">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-gray-50 border-b border-gray-200 text-[11px] font-bold uppercase tracking-wider text-gray-600">
+                  <th class="py-3.5 px-5">Name</th>
+                  <th class="py-3.5 px-4">Contact</th>
+                  <th class="py-3.5 px-4">Current Plan</th>
+                  <th class="py-3.5 px-4">Validity &amp; Days Left</th>
+                  <th class="py-3.5 px-5 text-right">Status</th>
+                </tr>
+              </thead>
+              <tbody id="members-tbody" class="divide-y divide-gray-200 text-sm"></tbody>
+            </table>
+          </div>
+
+          <div id="members-skeleton" class="hidden p-6 space-y-3">
+            <div class="h-10 rounded-lg skeleton-shimmer"></div>
+            <div class="h-14 rounded-lg skeleton-shimmer"></div>
+            <div class="h-14 rounded-lg skeleton-shimmer"></div>
+            <div class="h-14 rounded-lg skeleton-shimmer"></div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- WORKSPACE 2: DEDICATED GYM MEMBER LANDING PORTAL (/member-portal)   -->
+    <!-- =================================================================== -->
+    <section id="workspace-portal" class="hidden flex-1 bg-[#F3F4F6] pb-12">
+      <!-- Dedicated Member Portal Header Shell (No Backoffice Sidebar) -->
+      <div class="bg-[#0B0D11] text-white border-b border-gray-800 px-6 py-4">
+        <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <img src="../../../assets/mad-max-icon.svg" alt="Mad Max Gym" class="w-10 h-10 object-contain" />
+            <div>
+              <div class="text-sm font-extrabold tracking-tight">MAD MAX <span class="text-blue-500">GYM</span> — MEMBER PORTAL</div>
+              <div class="text-xs text-gray-400">Welcome back, <strong class="text-white">Rafael Santos Mendoza</strong> • <span class="font-mono-num text-blue-400">MEM-2026-0001</span></div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2.5">
+            <button onclick="openModal('modal-edit-profile')" class="px-3.5 py-2 rounded-xl bg-gray-900 hover:bg-gray-800 border border-gray-700 text-xs font-semibold text-gray-200">
+              Edit My Profile
+            </button>
+            <button onclick="showToast('info', 'Signed out of Member Portal.')" class="px-3.5 py-2 rounded-xl bg-gray-900 hover:bg-gray-800 border border-gray-700 text-xs font-semibold text-rose-400">
+              Log Out
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="max-w-5xl mx-auto px-4 pt-6 space-y-6">
+
+        <!-- Interactive Member State Simulator inside Member Portal -->
+        <div class="bg-white border border-gray-300 rounded-xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="text-[11px] font-bold uppercase tracking-wider text-gray-500">Member Portal State Simulator (US-MEM-05)</div>
+            <div class="text-xs text-gray-600">Preview how the Member Portal adapts across different membership statuses:</div>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button onclick="setPortalState('ACTIVE')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white">Active (24 Days Left)</button>
+            <button onclick="setPortalState('PENDING')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200">Pending Approval Request</button>
+            <button onclick="setPortalState('EXPIRING_SOON')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">Expiring Soon (2 Days Left)</button>
+            <button onclick="setPortalState('FROZEN')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">Frozen (Medical Hold)</button>
+            <button onclick="setPortalState('NO_PLAN')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-gray-100 text-gray-700">New Member (No Active Plan)</button>
+          </div>
+        </div>
+
+        <!-- Pending Approval Request Banner (Conditional) -->
+        <div id="portal-pending-banner" class="hidden rounded-2xl p-5 bg-blue-50 border-2 border-blue-400 text-blue-950 flex flex-wrap items-center justify-between gap-4 shadow-sm">
+          <div class="space-y-1">
+            <div class="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-blue-700">
+              <span>● Pending Approval</span>
+            </div>
+            <h3 class="text-base font-bold">You requested <span id="portal-pending-plan-name">Month Access (30 Days — ₱1,500.00)</span></h3>
+            <p class="text-xs text-blue-800">
+              The Gym Owner and Front Desk have been notified. Please present your Member ID (<strong class="font-mono-num">MEM-2026-0001</strong>) at the front desk to complete payment and activate your membership.
+            </p>
+          </div>
+          <button onclick="cancelPortalPendingRequest()" class="px-4 py-2 rounded-xl bg-white hover:bg-rose-50 text-rose-600 border border-rose-300 text-xs font-bold">
+            Cancel Request
+          </button>
+        </div>
+
+        <!-- Frozen Membership Warning Banner (Conditional) -->
+        <div id="portal-frozen-banner" class="hidden rounded-2xl p-5 bg-amber-50 border-2 border-amber-400 text-amber-950 space-y-1 shadow-sm">
+          <div class="text-xs font-extrabold uppercase tracking-wider text-amber-800">● Membership Currently Frozen</div>
+          <h3 class="text-base font-bold">Hold Reason: Medical or Injury Recovery</h3>
+          <p class="text-xs text-amber-900">
+            Your remaining <strong>18 days</strong> are preserved while frozen. Visit or contact the front desk when you are ready to unfreeze and automatically extend your expiration date.
+          </p>
+        </div>
+
+        <!-- Member Hero Status & Two-Way QR Shortcut Card -->
+        <div class="bg-[#0B0D11] text-white rounded-2xl p-6 lg:p-8 shadow-lg border border-gray-800 grid grid-cols-1 lg:grid-cols-3 gap-6 items-center">
+          <div class="lg:col-span-2 space-y-4">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <span class="px-3 py-1 rounded-lg bg-gray-900 border border-gray-700 font-mono-num text-xs font-bold text-blue-400">
+                MEM-2026-0001
+              </span>
+              <span id="portal-status-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-950 text-emerald-300 border border-emerald-700">
+                Active
+              </span>
+            </div>
+
+            <div>
+              <div class="text-xs uppercase tracking-wider text-gray-400 font-semibold">Current Membership Plan</div>
+              <h2 id="portal-plan-title" class="text-2xl lg:text-3xl font-extrabold mt-0.5">Month Access (30 Days)</h2>
+              <p id="portal-plan-validity" class="text-xs font-mono-num text-gray-400 mt-1">
+                Valid: Nov 16, 2026 → Dec 15, 2026
+              </p>
+            </div>
+
+            <!-- Days Remaining Progress Bar -->
+            <div class="space-y-1.5 pt-1">
+              <div class="flex items-center justify-between text-xs">
+                <span class="text-gray-400 font-medium">Membership Validity Remaining</span>
+                <span id="portal-days-counter" class="font-mono-num font-extrabold text-base text-blue-400">24 of 30 Days Left</span>
+              </div>
+              <div class="w-full h-3 rounded-full bg-gray-800 overflow-hidden">
+                <div id="portal-progress-bar" class="h-full bg-blue-600 rounded-full transition-all" style="width: 80%;"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Two-Way QR Attendance Action Box (Links to Feature 04) -->
+          <div class="bg-gray-900/90 border border-gray-800 rounded-2xl p-5 flex flex-col gap-3">
+            <div class="text-xs font-bold uppercase tracking-wider text-gray-400 text-center">Two-Way QR Attendance</div>
+            <button onclick="showToast('info', 'My Member QR Pass modal will be delivered in Sprint 4 (Two-Way QR Attendance).')"
+              class="w-full py-3 px-4 rounded-xl text-white font-bold text-xs btn-tactile-royal flex items-center justify-center gap-2">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h7v7h-7z"/></svg>
+              <span>Show My Member QR Pass</span>
+            </button>
+            <button onclick="showToast('info', 'Scan Static Gym Venue QR Camera Scanner will be delivered in Sprint 4.')"
+              class="w-full py-3 px-4 rounded-xl bg-gray-800 hover:bg-gray-700 border border-gray-700 text-white font-bold text-xs flex items-center justify-center gap-2">
+              <svg class="w-4 h-4 text-blue-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+              <span>Scan Gym Venue QR Poster</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Browse & Request Membership Plans Grid -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-lg font-bold text-[#0B0D11]">Browse &amp; Request Membership Plans</h3>
+              <p class="text-xs text-gray-600">Select a plan to submit a request or early renewal. Your remaining active days stack automatically!</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <!-- Plan 1 -->
+            <div class="bg-white border border-gray-300 rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+              <div>
+                <span class="px-2.5 py-1 rounded-md bg-blue-50 text-blue-700 font-mono-num text-xs font-bold">1 Day</span>
+                <h4 class="text-base font-bold text-[#0B0D11] mt-2.5">Day Access</h4>
+                <div class="text-2xl font-extrabold font-mono-num text-blue-600 mt-1">₱150.00</div>
+                <p class="text-xs text-gray-500 mt-2">Full single-day gym floor and strength equipment access.</p>
+              </div>
+              <button onclick="openRequestPlanModal('Day Access', 1, 150)" class="mt-4 w-full py-2.5 rounded-xl text-white font-bold text-xs btn-tactile-royal">
+                Request Plan
+              </button>
+            </div>
+
+            <!-- Plan 2 -->
+            <div class="bg-white border border-gray-300 rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+              <div>
+                <span class="px-2.5 py-1 rounded-md bg-blue-50 text-blue-700 font-mono-num text-xs font-bold">7 Days</span>
+                <h4 class="text-base font-bold text-[#0B0D11] mt-2.5">Week Access</h4>
+                <div class="text-2xl font-extrabold font-mono-num text-blue-600 mt-1">₱500.00</div>
+                <p class="text-xs text-gray-500 mt-2">7 consecutive days of unlimited gym and strength training access.</p>
+              </div>
+              <button onclick="openRequestPlanModal('Week Access', 7, 500)" class="mt-4 w-full py-2.5 rounded-xl text-white font-bold text-xs btn-tactile-royal">
+                Request Plan
+              </button>
+            </div>
+
+            <!-- Plan 3 -->
+            <div class="bg-white border-2 border-blue-600 rounded-2xl p-5 shadow-md flex flex-col justify-between relative">
+              <span class="absolute -top-2.5 right-4 px-2 py-0.5 rounded bg-blue-600 text-white text-[10px] font-bold uppercase">Most Popular</span>
+              <div>
+                <span class="px-2.5 py-1 rounded-md bg-blue-50 text-blue-700 font-mono-num text-xs font-bold">30 Days</span>
+                <h4 class="text-base font-bold text-[#0B0D11] mt-2.5">Month Access</h4>
+                <div class="text-2xl font-extrabold font-mono-num text-blue-600 mt-1">₱1,500.00</div>
+                <p class="text-xs text-gray-500 mt-2">30 days of unlimited iron, cardio, and strength zone access.</p>
+              </div>
+              <button onclick="openRequestPlanModal('Month Access', 30, 1500)" class="mt-4 w-full py-2.5 rounded-xl text-white font-bold text-xs btn-tactile-royal">
+                Request Renewal
+              </button>
+            </div>
+
+            <!-- Plan 4 -->
+            <div class="bg-white border border-gray-300 rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+              <div>
+                <span class="px-2.5 py-1 rounded-md bg-blue-50 text-blue-700 font-mono-num text-xs font-bold">90 Days</span>
+                <h4 class="text-base font-bold text-[#0B0D11] mt-2.5">90-Days Access</h4>
+                <div class="text-2xl font-extrabold font-mono-num text-blue-600 mt-1">₱4,000.00</div>
+                <p class="text-xs text-gray-500 mt-2">90-day quarterly transformation pass with full facility access.</p>
+              </div>
+              <button onclick="openRequestPlanModal('90-Days Access', 90, 4000)" class="mt-4 w-full py-2.5 rounded-xl text-white font-bold text-xs btn-tactile-royal">
+                Request Plan
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- 540px SLIDE-IN MEMBER DRAWER WITH MANDATORY REVIEW STEP (UD-021)      -->
+  <!-- Step 1: Enter Member & Plan Details -> Step 2: Review Before Confirm  -->
+  <!-- ===================================================================== -->
+  <div id="drawer-member" class="hidden fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-[1px]">
+    <div class="w-full max-w-[540px] bg-white h-full flex flex-col justify-between shadow-2xl">
+      <!-- Drawer Header with Step Badge -->
+      <div class="px-7 py-5 border-b border-gray-200 bg-[#0B0D11] text-white flex items-start justify-between">
+        <div>
+          <div class="flex items-center gap-2">
+            <h3 id="member-drawer-title" class="text-lg font-bold">Add Walk-In Member</h3>
+            <span id="member-drawer-step-pill" class="px-2.5 py-0.5 rounded-full text-[10px] font-mono-num font-bold bg-blue-600 text-white">
+              STEP 1 OF 2: DETAILS
+            </span>
+          </div>
+          <p id="member-drawer-subtitle" class="text-xs text-gray-400 mt-0.5">
+            Enter member profile details and select an initial membership plan to review before activation.
+          </p>
+        </div>
+        <button onclick="attemptCloseMemberDrawer()" class="text-gray-400 hover:text-white text-sm font-bold">✕</button>
+      </div>
+
+      <!-- STEP 1 BODY: ENTER MEMBER & INITIAL PLAN DETAILS -->
+      <div id="member-drawer-step-1" class="p-7 overflow-y-auto space-y-4 flex-1">
+        <!-- Error Simulator Toolbar (Zero HTTP Codes) -->
+        <div class="p-3 rounded-xl bg-gray-100 border border-gray-300 flex flex-wrap gap-1.5">
+          <span class="text-[10px] font-bold uppercase text-gray-500 w-full">Test Member Form &amp; Review States:</span>
+          <button type="button" onclick="setMemberDrawerError('clean')" class="px-2 py-1 rounded text-xs bg-white border border-gray-300">Clean Form</button>
+          <button type="button" onclick="setMemberDrawerError('missing-names')" class="px-2 py-1 rounded text-xs bg-rose-50 text-rose-700 border border-rose-200">Missing Name / Phone</button>
+          <button type="button" onclick="setMemberDrawerError('duplicate-phone')" class="px-2 py-1 rounded text-xs bg-rose-50 text-rose-700 border border-rose-200">Duplicate Phone Error</button>
+          <button type="button" onclick="setMemberDrawerError('weak-password')" class="px-2 py-1 rounded text-xs bg-rose-50 text-rose-700 border border-rose-200">Password Qualification Error</button>
+          <button type="button" onclick="proceedToMemberReview()" class="px-2 py-1 rounded text-xs bg-blue-600 text-white font-semibold">Jump to Step 2: Review Page →</button>
+        </div>
+
+        <div id="member-drawer-banner" class="hidden rounded-xl p-3.5 bg-rose-50 border border-rose-300 text-rose-800 text-xs font-medium">
+          A member with this phone number is already registered.
+        </div>
+
+        <!-- Structured Name Fields: first_name *, middle_name (Optional), last_name * -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1">First Name <span class="text-red-600">*</span></label>
+            <input id="mem-first-name" type="text" value="Carlos" oninput="markMemberDrawerDirty()" class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm" />
+            <p id="err-mem-first" class="hidden text-xs text-rose-600 mt-1 font-medium">First name is required and must be between 2 and 50 characters.</p>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1">Middle Name <span class="text-gray-400 font-normal">(Optional)</span></label>
+            <input id="mem-middle-name" type="text" value="Diaz" placeholder="Optional" oninput="markMemberDrawerDirty()" class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1">Last Name <span class="text-red-600">*</span></label>
+            <input id="mem-last-name" type="text" value="Soriano" oninput="markMemberDrawerDirty()" class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm" />
+            <p id="err-mem-last" class="hidden text-xs text-rose-600 mt-1 font-medium">Last name is required and must be between 2 and 50 characters.</p>
+          </div>
+        </div>
+
+        <!-- Phone * & Gender * -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1">Mobile Phone Number <span class="text-red-600">*</span></label>
+            <input id="mem-phone" type="text" value="09175509182" oninput="markMemberDrawerDirty()" class="w-full px-3.5 py-2.5 rounded-lg border border-gray-300 text-sm font-mono-num" />
+            <p id="err-mem-phone" class="hidden text-xs text-rose-600 mt-1 font-medium">Please enter a valid 11-digit mobile number (e.g., 09171234567).</p>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1">Gender <span class="text-red-600">*</span></label>
+            <select id="mem-gender" onchange="markMemberDrawerDirty()" class="w-full px-3.5 py-2.5 rounded-lg border border-gray-300 text-sm bg-white">
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
+              <option value="Non-Binary">Non-Binary</option>
+              <option value="Prefer Not to Say">Prefer Not to Say</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1">Birth Date <span class="text-gray-400 font-normal">(Optional)</span></label>
+            <input id="mem-birthdate" type="date" value="1996-08-20" oninput="markMemberDrawerDirty()" class="w-full px-3.5 py-2 rounded-lg border border-gray-300 text-sm font-mono-num" />
+          </div>
+
+          <!-- Initial Membership Plan Selector -->
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1">Initial Membership Plan <span class="text-red-600">*</span></label>
+            <select id="mem-initial-plan" onchange="markMemberDrawerDirty()" class="w-full px-3.5 py-2 rounded-lg border border-gray-300 text-sm bg-white font-semibold">
+              <option value="30|Month Access|1500" selected>Month Access — 30 Days (₱1,500.00)</option>
+              <option value="7|Week Access|500">Week Access — 7 Days (₱500.00)</option>
+              <option value="1|Day Access|150">Day Access — 1 Day (₱150.00)</option>
+              <option value="90|90-Days Access|4000">90-Days Access — 90 Days (₱4,000.00)</option>
+              <option value="0|No Initial Plan (Profile Only)|0">No Initial Plan — Profile Only</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Optional Walk-In Member Portal Login Toggle (UD-019) -->
+        <div class="p-4 rounded-xl bg-blue-50/70 border border-blue-200 space-y-3">
+          <label class="flex items-start gap-2.5 cursor-pointer">
+            <input id="toggle-portal-login" type="checkbox" checked onchange="togglePortalLoginFields()" class="mt-0.5 rounded border-gray-300 text-blue-600 focus:ring-blue-600" />
+            <div>
+              <span class="text-xs font-bold text-[#0B0D11]">Also create Member Portal login account</span>
+              <p class="text-[11px] text-gray-600">Uncheck for quick walk-in registration by phone only. When checked, creates a verified login account immediately.</p>
+            </div>
+          </label>
+
+          <div id="portal-login-fields" class="space-y-3 pt-1">
+            <div>
+              <label class="block text-xs font-semibold text-gray-700 mb-1">Email Address <span class="text-red-600">*</span></label>
+              <input id="mem-email" type="email" value="carlos.soriano@gmail.com" class="w-full px-3.5 py-2 rounded-lg border border-gray-300 text-sm bg-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-gray-700 mb-1">Initial Password <span class="text-red-600">*</span></label>
+              <div class="relative">
+                <input id="mem-portal-pass" type="password" value="Member@2026" class="w-full pl-3.5 pr-10 py-2 rounded-lg border border-gray-300 text-sm bg-white" />
+                <button type="button" onclick="togglePasswordVisibility('mem-portal-pass')" class="absolute inset-y-0 right-0 px-3 flex items-center text-gray-500 hover:text-gray-800">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+              </div>
+              <p class="text-[11px] text-gray-500 mt-1">Must be at least 8 characters with 1 uppercase, 1 lowercase, and 1 special character.</p>
+              <p id="err-mem-pass" class="hidden text-xs text-rose-600 mt-1 font-medium">
+                Password must be at least 8 characters long and include at least 1 uppercase letter, 1 lowercase letter, and 1 special character.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 2 BODY: REVIEW PAGE BEFORE ACTIVATING & CONFIRMING (UD-021) -->
+      <div id="member-drawer-step-2" class="hidden p-7 overflow-y-auto space-y-5 flex-1 bg-gray-50/60">
+        <!-- Verification Prompt Banner -->
+        <div class="rounded-xl p-3.5 bg-blue-50 border border-blue-200 text-blue-950 text-xs flex items-start gap-2.5">
+          <svg class="w-4 h-4 text-blue-600 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          <div>
+            <strong>Review Before Activating:</strong> Please verify the member's identity, contact information, and selected membership plan below before confirming activation.
+          </div>
+        </div>
+
+        <!-- Card 1: Member Identity & Contact Summary -->
+        <div class="bg-white border border-gray-300 rounded-xl p-4 shadow-sm space-y-3">
+          <div class="flex items-center justify-between border-b border-gray-100 pb-2.5">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-gray-500">1. Member Personal &amp; Contact Details</span>
+            <button type="button" onclick="backToMemberForm()" class="text-xs font-bold text-blue-600 hover:text-blue-800">Edit Details</button>
+          </div>
+          <div class="grid grid-cols-2 gap-3 text-xs">
+            <div class="col-span-2">
+              <div class="text-gray-500">Full Name</div>
+              <div id="rev-full-name" class="text-base font-extrabold text-[#0B0D11] mt-0.5">Carlos Diaz Soriano</div>
+              <div id="rev-name-parts" class="text-[11px] text-gray-500">First: Carlos • Middle: Diaz • Last: Soriano</div>
+            </div>
+            <div>
+              <div class="text-gray-500">Mobile Phone Number</div>
+              <div id="rev-phone" class="font-mono-num font-bold text-gray-900 mt-0.5">09175509182</div>
+            </div>
+            <div>
+              <div class="text-gray-500">Gender &amp; Birth Date</div>
+              <div id="rev-gender-dob" class="font-semibold text-gray-900 mt-0.5">Male • 1996-08-20</div>
+            </div>
+            <div class="col-span-2 pt-2 border-t border-gray-100 flex items-center justify-between">
+              <span class="text-gray-500">Member Portal Login Account</span>
+              <span id="rev-portal-account" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">
+                Enabled (carlos.soriano@gmail.com)
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 2: Selected Membership Plan & Validity Summary -->
+        <div class="bg-[#0B0D11] text-white border border-gray-800 rounded-xl p-5 shadow-md space-y-3.5">
+          <div class="flex items-center justify-between border-b border-gray-800 pb-2.5">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-blue-400">2. Membership Plan &amp; Activation Summary</span>
+            <span id="rev-status-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-950 text-emerald-300 border border-emerald-700">
+              Activates Immediately
+            </span>
+          </div>
+
+          <div class="flex items-center justify-between">
+            <div>
+              <div id="rev-plan-name" class="text-lg font-extrabold text-white">Month Access</div>
+              <div id="rev-plan-duration" class="text-xs font-mono-num text-blue-400 font-semibold">30 Days Validity</div>
+            </div>
+            <div class="text-right">
+              <div id="rev-plan-price" class="text-2xl font-extrabold font-mono-num text-white">₱1,500.00</div>
+              <div class="text-[10px] text-gray-400">12% BIR VAT-Inclusive</div>
+            </div>
+          </div>
+
+          <div class="p-3 rounded-lg bg-gray-900 border border-gray-800 flex items-center justify-between text-xs">
+            <span class="text-gray-400">Validity Period Upon Confirmation:</span>
+            <span id="rev-validity-dates" class="font-mono-num font-bold text-emerald-400">Nov 22, 2026 → Dec 21, 2026</span>
+          </div>
+
+          <!-- 12% VAT Breakdown Strip -->
+          <div id="rev-vat-grid" class="grid grid-cols-3 gap-2 pt-1 text-xs">
+            <div class="p-2 rounded-lg bg-gray-900 border border-gray-800">
+              <div class="text-[10px] text-gray-400">Vatable Sales (Net)</div>
+              <div id="rev-vat-net" class="font-mono-num font-bold text-gray-200 mt-0.5">₱1,339.29</div>
+            </div>
+            <div class="p-2 rounded-lg bg-gray-900 border border-gray-800">
+              <div class="text-[10px] text-gray-400">12% Output VAT</div>
+              <div id="rev-vat-tax" class="font-mono-num font-bold text-blue-400 mt-0.5">₱160.71</div>
+            </div>
+            <div class="p-2 rounded-lg bg-blue-950/60 border border-blue-700">
+              <div class="text-[10px] text-blue-300">Total Amount</div>
+              <div id="rev-vat-gross" class="font-mono-num font-extrabold text-white mt-0.5">₱1,500.00</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 1 FOOTER -->
+      <div id="member-drawer-footer-1" class="px-7 py-4 border-t border-gray-200 bg-gray-50 flex items-center justify-between gap-2">
+        <button type="button" onclick="attemptCloseMemberDrawer()" class="px-4 py-2.5 rounded-xl border border-gray-300 text-xs font-bold text-gray-700 hover:bg-gray-100">
+          Cancel
+        </button>
+        <button type="button" onclick="proceedToMemberReview()" class="px-6 py-2.5 rounded-xl text-white text-xs font-bold btn-tactile-royal">
+          Proceed to Review →
+        </button>
+      </div>
+
+      <!-- STEP 2 FOOTER (REVIEW & CONFIRM BEFORE ACTIVATING) -->
+      <div id="member-drawer-footer-2" class="hidden px-7 py-4 border-t border-gray-200 bg-white flex items-center justify-between gap-2">
+        <button type="button" onclick="backToMemberForm()" class="px-4 py-2.5 rounded-xl border border-gray-300 text-xs font-bold text-gray-700 hover:bg-gray-100">
+          ← Back to Edit Details
+        </button>
+        <button type="button" onclick="confirmAndActivateNewMember()" class="px-6 py-2.5 rounded-xl text-white text-xs font-bold btn-tactile-royal">
+          Confirm &amp; Activate Member
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 540px SLIDE-IN SUBSCRIPTION DRAWER (SubscriptionDrawer — US-MEM-03)   -->
+  <!-- ===================================================================== -->
+  <div id="drawer-subscription" class="hidden fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-[1px]">
+    <div class="w-full max-w-[540px] bg-white h-full flex flex-col justify-between shadow-2xl">
+      <div class="px-7 py-5 border-b border-gray-200 bg-[#0B0D11] text-white flex items-start justify-between">
+        <div>
+          <h3 id="sub-drawer-title" class="text-lg font-bold">Enroll / Renew Membership Plan</h3>
+          <p class="text-xs text-gray-400 mt-0.5">
+            Select an active plan. Early renewals automatically stack onto the member's current expiration date.
+          </p>
+        </div>
+        <button onclick="closeModal('drawer-subscription')" class="text-gray-400 hover:text-white text-sm font-bold">✕</button>
+      </div>
+
+      <div class="p-7 overflow-y-auto space-y-5 flex-1">
+        <!-- Target Member Banner -->
+        <div class="p-4 rounded-xl bg-gray-100 border border-gray-300 flex items-center justify-between">
+          <div>
+            <div id="sub-member-name" class="text-sm font-bold text-[#0B0D11]">Rafael Santos Mendoza</div>
+            <div id="sub-member-code" class="text-xs font-mono-num text-blue-600 font-bold">MEM-2026-0001</div>
+          </div>
+          <span id="sub-member-current-badge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">
+            Active (Expires Dec 15, 2026)
+          </span>
+        </div>
+
+        <!-- Select Active Plan -->
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 mb-1.5">
+            Select Membership Plan <span class="text-red-600">*</span>
+          </label>
+          <select id="sub-plan-select" onchange="updateSubscriptionStackPreview()" class="w-full px-3.5 py-2.5 rounded-lg border border-gray-300 text-sm bg-white font-semibold">
+            <option value="1|Day Access|150">Day Access — 1 Day (₱150.00)</option>
+            <option value="7|Week Access|500">Week Access — 7 Days (₱500.00)</option>
+            <option value="30|Month Access|1500" selected>Month Access — 30 Days (₱1,500.00)</option>
+            <option value="90|90-Days Access|4000">90-Days Access — 90 Days (₱4,000.00)</option>
+          </select>
+        </div>
+
+        <!-- Date-Stacked Renewal Live Preview Box -->
+        <div class="rounded-xl p-4 bg-blue-50 border border-blue-200 space-y-2">
+          <div class="text-xs font-bold uppercase tracking-wider text-blue-800">Date-Stacked Validity Preview</div>
+          <p id="sub-stack-explanation" class="text-xs text-blue-900 leading-relaxed">
+            This member currently has an Active subscription through <strong>Dec 15, 2026</strong>. The new <strong>30-day Month Access</strong> will stack starting <strong>Dec 16, 2026</strong> and extend validity through <strong>Jan 14, 2027</strong>.
+          </p>
+        </div>
+
+        <!-- Historical Snapshot & 12% BIR VAT Breakdown -->
+        <div class="rounded-xl bg-[#0B0D11] text-white p-4 border border-gray-800 space-y-2">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-blue-400">Frozen Subscription Snapshot (12% VAT-Inclusive)</div>
+          <div class="grid grid-cols-3 gap-2 text-xs pt-1">
+            <div class="p-2.5 rounded-lg bg-gray-900 border border-gray-800">
+              <div class="text-[10px] text-gray-400">Vatable Sales (Net)</div>
+              <div id="sub-vat-net" class="font-mono-num font-bold text-gray-200 mt-0.5">₱1,339.29</div>
+            </div>
+            <div class="p-2.5 rounded-lg bg-gray-900 border border-gray-800">
+              <div class="text-[10px] text-gray-400">12% Output VAT</div>
+              <div id="sub-vat-tax" class="font-mono-num font-bold text-blue-400 mt-0.5">₱160.71</div>
+            </div>
+            <div class="p-2.5 rounded-lg bg-blue-950/60 border border-blue-700">
+              <div class="text-[10px] text-blue-300">Snapshot Price</div>
+              <div id="sub-vat-gross" class="font-mono-num font-extrabold text-white mt-0.5">₱1,500.00</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="px-7 py-4 border-t border-gray-200 bg-gray-50 flex justify-end gap-3">
+        <button type="button" onclick="closeModal('drawer-subscription')" class="px-4 py-2.5 rounded-xl border border-gray-300 text-xs font-bold text-gray-700">Cancel</button>
+        <button type="button" onclick="confirmSubscriptionEnrollment()" class="px-5 py-2.5 rounded-xl text-white text-xs font-bold btn-tactile-royal">
+          Confirm &amp; Activate Plan
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: FREEZE MEMBERSHIP MODAL WITH freeze_reasons DROPDOWN (UD-019)-->
+  <!-- ===================================================================== -->
+  <div id="modal-freeze" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+    <div class="bg-white border border-gray-300 rounded-2xl max-w-md w-full overflow-hidden shadow-2xl">
+      <div class="bg-[#0B0D11] text-white px-6 py-4 flex items-center justify-between">
+        <h4 class="text-base font-bold">Freeze Membership — <span id="freeze-member-name">Rafael Santos Mendoza</span></h4>
+        <button onclick="closeModal('modal-freeze')" class="text-gray-400 hover:text-white">✕</button>
+      </div>
+      <div class="p-6 space-y-4">
+        <p class="text-xs text-gray-600 leading-relaxed">
+          Freezing pauses this member's active subscription. When unfrozen later, their expiration date will automatically extend by the exact number of days frozen.
+        </p>
+
+        <!-- Reference Table Dropdown: freeze_reasons (code for logic, description for display per UD-019) -->
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 mb-1.5">
+            Freeze Reason <span class="text-red-600">*</span>
+          </label>
+          <select id="freeze-reason-select" class="w-full px-3.5 py-2.5 rounded-lg border border-gray-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-600">
+            <option value="MEDICAL">Medical or Injury Recovery</option>
+            <option value="TRAVEL">Out-of-Town Travel / Vacation</option>
+            <option value="WORK_ACADEMIC">Work or Academic Schedule</option>
+            <option value="PERSONAL">Personal or Family Emergency</option>
+            <option value="OTHER">Other Approved Hold</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 mb-1.5">
+            Additional Notes <span class="text-gray-400 font-normal">(Optional)</span>
+          </label>
+          <textarea id="freeze-notes-input" rows="2" maxlength="200" placeholder="Optional details about this membership hold..."
+            class="w-full px-3.5 py-2 rounded-lg border border-gray-300 text-sm"></textarea>
+        </div>
+      </div>
+      <div class="px-6 py-3.5 bg-gray-50 border-t border-gray-200 flex justify-end gap-2.5">
+        <button onclick="closeModal('modal-freeze')" class="px-4 py-2 rounded-lg border border-gray-300 text-xs font-bold text-gray-700">Cancel</button>
+        <button onclick="confirmFreezeMember()" class="px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold">Freeze Membership</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: UNFREEZE MEMBERSHIP & DATE-EXTENSION PREVIEW MODAL           -->
+  <!-- ===================================================================== -->
+  <div id="modal-unfreeze" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+    <div class="bg-white border border-gray-300 rounded-2xl max-w-md w-full overflow-hidden shadow-2xl">
+      <div class="bg-[#0B0D11] text-white px-6 py-4 flex items-center justify-between">
+        <h4 class="text-base font-bold">Unfreeze Membership — <span id="unfreeze-member-name">Elena Marie Cruz</span></h4>
+        <button onclick="closeModal('modal-unfreeze')" class="text-gray-400 hover:text-white">✕</button>
+      </div>
+      <div class="p-6 space-y-4">
+        <div class="p-4 rounded-xl bg-amber-50 border border-amber-200 text-xs space-y-1.5 text-amber-950">
+          <div><strong>Hold Reason:</strong> <span id="unfreeze-reason-label">Medical or Injury Recovery</span></div>
+          <div><strong>Frozen Duration Elapsed:</strong> <span class="font-mono-num font-bold">5 Days</span></div>
+          <div><strong>Original Expiration Date:</strong> <span class="font-mono-num">Dec 05, 2026</span></div>
+          <div class="pt-1 border-t border-amber-200 text-emerald-800 font-bold">
+            New Extended Expiration Date: <span class="font-mono-num">Dec 10, 2026 (+5 Days)</span>
+          </div>
+        </div>
+        <p class="text-xs text-gray-600">
+          Confirming will immediately restore this membership to <strong>Active</strong> and allow Two-Way QR Attendance check-ins.
+        </p>
+      </div>
+      <div class="px-6 py-3.5 bg-gray-50 border-t border-gray-200 flex justify-end gap-2.5">
+        <button onclick="closeModal('modal-unfreeze')" class="px-4 py-2 rounded-lg border border-gray-300 text-xs font-bold text-gray-700">Cancel</button>
+        <button onclick="confirmUnfreezeMember()" class="px-4 py-2 rounded-lg text-white text-xs font-bold btn-tactile-royal">Unfreeze &amp; Extend Validity</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 3: APPROVE PENDING PLAN REQUEST MODAL (ApproveRequestModal)     -->
+  <!-- ===================================================================== -->
+  <div id="modal-approve" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+    <div class="bg-white border border-gray-300 rounded-2xl max-w-md w-full overflow-hidden shadow-2xl">
+      <div class="bg-[#0B0D11] text-white px-6 py-4 flex items-center justify-between">
+        <h4 class="text-base font-bold">Approve Pending Plan Request</h4>
+        <button onclick="closeModal('modal-approve')" class="text-gray-400 hover:text-white">✕</button>
+      </div>
+      <div class="p-6 space-y-4">
+        <div class="p-4 rounded-xl bg-blue-50 border border-blue-200 text-xs space-y-1.5 text-blue-950">
+          <div><strong>Member:</strong> <span id="approve-member-name">Gabriel Lim</span> (<span class="font-mono-num font-bold">MEM-2026-0002</span>)</div>
+          <div><strong>Requested Plan:</strong> <span id="approve-plan-name" class="font-bold">90-Days Access (90 Days)</span></div>
+          <div><strong>Amount Due (12% VAT-Incl.):</strong> <span class="font-mono-num font-extrabold text-blue-700">₱4,000.00</span></div>
+          <div><strong>Validity Upon Approval:</strong> <span class="font-mono-num">Nov 22, 2026 → Feb 19, 2027</span></div>
+        </div>
+        <p class="text-xs text-gray-600">
+          Confirming verifies that front-desk payment has been received and activates the member's subscription immediately.
+        </p>
+      </div>
+      <div class="px-6 py-3.5 bg-gray-50 border-t border-gray-200 flex justify-end gap-2.5">
+        <button onclick="closeModal('modal-approve')" class="px-4 py-2 rounded-lg border border-gray-300 text-xs font-bold text-gray-700">Cancel</button>
+        <button onclick="confirmApprovePending()" class="px-4 py-2 rounded-lg text-white text-xs font-bold btn-tactile-royal">Approve &amp; Activate Membership</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 4: CANCEL SUBSCRIPTION MODAL (Owner & Admin Only)               -->
+  <!-- ===================================================================== -->
+  <div id="modal-cancel-sub" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+    <div class="bg-white border border-gray-300 rounded-2xl max-w-md w-full overflow-hidden shadow-2xl">
+      <div class="bg-rose-700 text-white px-6 py-4 flex items-center justify-between">
+        <h4 class="text-base font-bold">Cancel Membership Subscription?</h4>
+        <button onclick="closeModal('modal-cancel-sub')" class="text-rose-200 hover:text-white">✕</button>
+      </div>
+      <div class="p-6 space-y-4">
+        <p class="text-xs text-gray-700">
+          Cancelling <strong id="cancel-member-name">Rafael Santos Mendoza</strong>'s subscription will immediately terminate their active gym access.
+        </p>
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 mb-1">Cancellation Reason <span class="text-red-600">*</span></label>
+          <textarea id="cancel-reason-input" rows="2" placeholder="Provide an audit reason (min. 5 characters)..." class="w-full px-3.5 py-2 rounded-lg border border-gray-300 text-sm">Requested account closure and relocation.</textarea>
+          <p id="err-cancel-reason" class="hidden text-xs text-rose-600 mt-1 font-medium">Please provide a cancellation reason of at least 5 characters.</p>
+        </div>
+      </div>
+      <div class="px-6 py-3.5 bg-gray-50 border-t border-gray-200 flex justify-end gap-2.5">
+        <button onclick="closeModal('modal-cancel-sub')" class="px-4 py-2 rounded-lg border border-gray-300 text-xs font-bold text-gray-700">Keep Active</button>
+        <button onclick="confirmCancelSubscription()" class="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">Confirm Cancellation</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 5: MEMBER SUBSCRIPTION HISTORY MODAL (MemberHistoryModal)       -->
+  <!-- ===================================================================== -->
+  <div id="modal-history" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+    <div class="bg-white border border-gray-300 rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl">
+      <div class="bg-[#0B0D11] text-white px-6 py-4 flex items-center justify-between">
+        <h4 class="text-base font-bold">Subscription History — <span id="history-member-name">Rafael Santos Mendoza</span></h4>
+        <button onclick="closeModal('modal-history')" class="text-gray-400 hover:text-white">✕</button>
+      </div>
+      <div class="p-6 space-y-3 max-h-96 overflow-y-auto text-xs">
+        <div class="p-3.5 rounded-xl border border-emerald-200 bg-emerald-50/40 flex items-center justify-between">
+          <div>
+            <div class="font-bold text-[#0B0D11]">Month Access (30 Days)</div>
+            <div class="font-mono-num text-gray-600 mt-0.5">Nov 16, 2026 → Dec 15, 2026</div>
+          </div>
+          <div class="text-right">
+            <div class="font-mono-num font-bold text-[#0B0D11]">₱1,500.00</div>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Active</span>
+          </div>
+        </div>
+        <div class="p-3.5 rounded-xl border border-gray-200 bg-gray-50 flex items-center justify-between">
+          <div>
+            <div class="font-bold text-[#0B0D11]">Week Access (7 Days)</div>
+            <div class="font-mono-num text-gray-500 mt-0.5">Nov 08, 2026 → Nov 15, 2026</div>
+          </div>
+          <div class="text-right">
+            <div class="font-mono-num font-bold text-gray-700">₱500.00</div>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-gray-200 text-gray-700">Expired</span>
+          </div>
+        </div>
+      </div>
+      <div class="px-6 py-3.5 bg-gray-50 border-t border-gray-200 flex justify-end">
+        <button onclick="closeModal('modal-history')" class="px-4 py-2 rounded-lg bg-[#0B0D11] text-white text-xs font-bold">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 6: MEMBER PORTAL REQUEST PLAN MODAL (RequestPlanModal)          -->
+  <!-- ===================================================================== -->
+  <div id="modal-request-plan" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+    <div class="bg-white border border-gray-300 rounded-2xl max-w-md w-full overflow-hidden shadow-2xl">
+      <div class="bg-[#0B0D11] text-white px-6 py-4 flex items-center justify-between">
+        <h4 class="text-base font-bold">Request Membership Plan</h4>
+        <button onclick="closeModal('modal-request-plan')" class="text-gray-400 hover:text-white">✕</button>
+      </div>
+      <div class="p-6 space-y-4">
+        <div class="p-4 rounded-xl bg-blue-50 border border-blue-200 text-xs space-y-1.5 text-blue-950">
+          <div><strong>Selected Plan:</strong> <span id="req-plan-title" class="font-bold">Month Access (30 Days)</span></div>
+          <div><strong>Plan Price (12% VAT-Incl.):</strong> <span id="req-plan-price" class="font-mono-num font-extrabold text-blue-700">₱1,500.00</span></div>
+          <div><strong>Stacked Validity:</strong> Your remaining active days will be preserved and stacked automatically upon front-desk approval.</div>
+        </div>
+        <p class="text-xs text-gray-600">
+          Submitting this request notifies the Gym Owner and Front Desk Staff. Visit the front desk counter to complete payment and activate your plan.
+        </p>
+      </div>
+      <div class="px-6 py-3.5 bg-gray-50 border-t border-gray-200 flex justify-end gap-2.5">
+        <button onclick="closeModal('modal-request-plan')" class="px-4 py-2 rounded-lg border border-gray-300 text-xs font-bold text-gray-700">Cancel</button>
+        <button onclick="submitPortalPlanRequest()" class="px-4 py-2 rounded-lg text-white text-xs font-bold btn-tactile-royal">Submit Plan Request</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 7: MEMBER PORTAL EDIT PROFILE MODAL (EditMyProfileModal)        -->
+  <!-- ===================================================================== -->
+  <div id="modal-edit-profile" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+    <div class="bg-white border border-gray-300 rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl">
+      <div class="bg-[#0B0D11] text-white px-6 py-4 flex items-center justify-between">
+        <h4 class="text-base font-bold">Edit My Member Profile</h4>
+        <button onclick="closeModal('modal-edit-profile')" class="text-gray-400 hover:text-white">✕</button>
+      </div>
+      <div class="p-6 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1">First Name <span class="text-red-600">*</span></label>
+            <input type="text" value="Rafael" class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1">Middle Name <span class="text-gray-400 font-normal">(Optional)</span></label>
+            <input type="text" value="Santos" class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1">Last Name <span class="text-red-600">*</span></label>
+            <input type="text" value="Mendoza" class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1">Mobile Phone Number <span class="text-red-600">*</span></label>
+            <input type="text" value="09178841209" class="w-full px-3.5 py-2 rounded-lg border border-gray-300 text-sm font-mono-num" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1">Gender <span class="text-red-600">*</span></label>
+            <select class="w-full px-3.5 py-2 rounded-lg border border-gray-300 text-sm bg-white">
+              <option value="MALE">Male</option>
+              <option value="FEMALE">Female</option>
+              <option value="NON_BINARY">Non-Binary</option>
+              <option value="PREFER_NOT_TO_SAY">Prefer Not to Say</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="px-6 py-3.5 bg-gray-50 border-t border-gray-200 flex justify-end gap-2.5">
+        <button onclick="closeModal('modal-edit-profile')" class="px-4 py-2 rounded-lg border border-gray-300 text-xs font-bold text-gray-700">Cancel</button>
+        <button onclick="closeModal('modal-edit-profile'); showToast('success', 'Your profile details have been updated.')" class="px-4 py-2 rounded-lg text-white text-xs font-bold btn-tactile-royal">Save Profile</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 8: UNSAVED CHANGES GUARD MODAL (DirtyGuardModal — z-[70])       -->
+  <!-- ===================================================================== -->
+  <div id="modal-dirty" class="hidden fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-4">
+    <div class="bg-white border border-gray-300 rounded-2xl max-w-md w-full overflow-hidden shadow-2xl">
+      <div class="bg-[#0B0D11] text-white px-6 py-4">
+        <h4 class="text-base font-bold">Discard Unsaved Changes?</h4>
+      </div>
+      <div class="p-6 text-sm text-gray-600">
+        You have unsaved changes in this form. Are you sure you want to discard your edits?
+      </div>
+      <div class="px-6 py-3.5 bg-gray-50 border-t border-gray-200 flex justify-end gap-2.5">
+        <button onclick="closeModal('modal-dirty')" class="px-4 py-2 rounded-lg border border-gray-300 text-xs font-bold text-gray-700">Keep Editing</button>
+        <button onclick="closeModal('modal-dirty'); closeMemberDrawerForce();" class="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">Discard Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentRole = 'OWNER'; // 'OWNER' | 'ADMIN' | 'STAFF'
+    let memberFilter = 'ALL';
+    let isMemberDrawerDirty = false;
+    let activeTargetMemberId = 'mem-1';
+    let selectedPortalRequest = { name: 'Month Access', days: 30, price: 1500 };
+
+    const FREEZE_REASON_DESCRIPTIONS = {
+      MEDICAL: 'Medical or Injury Recovery',
+      TRAVEL: 'Out-of-Town Travel / Vacation',
+      WORK_ACADEMIC: 'Work or Academic Schedule',
+      PERSONAL: 'Personal or Family Emergency',
+      OTHER: 'Other Approved Hold'
+    };
+
+    let members = [
+      {
+        id: 'mem-1',
+        member_code: 'MEM-2026-0001',
+        first_name: 'Rafael', middle_name: 'Santos', last_name: 'Mendoza',
+        phone: '09178841209', email: 'rafael.mendoza@gmail.com',
+        plan_name: 'Month Access (30 Days)',
+        validity_label: 'Nov 16, 2026 → Dec 15, 2026',
+        days_left_label: '24 Days Left',
+        status_code: 'ACTIVE',
+        status_description: 'Active'
+      },
+      {
+        id: 'mem-2',
+        member_code: 'MEM-2026-0002',
+        first_name: 'Gabriel', middle_name: '', last_name: 'Lim',
+        phone: '09182239401', email: 'gabriel.lim@gmail.com',
+        plan_name: 'Requested: 90-Days Access',
+        validity_label: 'Awaiting Front-Desk Payment',
+        days_left_label: '90 Days (₱4,000.00)',
+        status_code: 'PENDING',
+        status_description: 'Pending Approval'
+      },
+      {
+        id: 'mem-3',
+        member_code: 'MEM-2026-0003',
+        first_name: 'Camille', middle_name: 'Reyes', last_name: 'Aquino',
+        phone: '09173348120', email: 'camille.aquino@gmail.com',
+        plan_name: 'Week Access (7 Days)',
+        validity_label: 'Nov 18, 2026 → Nov 24, 2026',
+        days_left_label: '2 Days Left',
+        status_code: 'EXPIRING_SOON',
+        status_description: 'Expiring Soon'
+      },
+      {
+        id: 'mem-4',
+        member_code: 'MEM-2026-0004',
+        first_name: 'Elena', middle_name: 'Marie', last_name: 'Cruz',
+        phone: '09194481023', email: 'elena.cruz@gmail.com',
+        plan_name: 'Month Access (30 Days)',
+        validity_label: 'Hold: Medical or Injury Recovery',
+        days_left_label: '18 Days Saved (+5d Frozen)',
+        status_code: 'FROZEN',
+        status_description: 'Frozen',
+        freeze_reason_description: 'Medical or Injury Recovery'
+      },
+      {
+        id: 'mem-5',
+        member_code: 'MEM-2026-0005',
+        first_name: 'Marco', middle_name: '', last_name: 'Villanueva',
+        phone: '09176610294', email: '',
+        plan_name: 'Day Access (1 Day)',
+        validity_label: 'Nov 10, 2026 → Nov 10, 2026',
+        days_left_label: '0 Days Left',
+        status_code: 'EXPIRED',
+        status_description: 'Expired'
+      }
+    ];
+
+    function formatFullName(m) {
+      return [m.first_name, m.middle_name, m.last_name].filter(Boolean).join(' ');
+    }
+
+    function getStatusBadgeHtml(m) {
+      const styles = {
+        ACTIVE: 'bg-emerald-100 text-emerald-800',
+        PENDING: 'bg-blue-100 text-blue-800',
+        EXPIRING_SOON: 'bg-amber-100 text-amber-800',
+        FROZEN: 'bg-amber-100 text-amber-800',
+        EXPIRED: 'bg-rose-100 text-rose-800',
+        CANCELLED: 'bg-gray-200 text-gray-700'
+      };
+      return `<span class="px-2.5 py-1 rounded-full text-xs font-semibold ${styles[m.status_code] || styles.CANCELLED}">${m.status_description}</span>`;
+    }
+
+    function renderMembersTable() {
+      const tbody = document.getElementById('members-tbody');
+      const search = (document.getElementById('member-search').value || '').trim().toLowerCase();
+      const canCancel = currentRole === 'OWNER' || currentRole === 'ADMIN';
+
+      const filtered = members.filter(m => {
+        if (memberFilter !== 'ALL' && m.status_code !== memberFilter) return false;
+        const full = formatFullName(m).toLowerCase();
+        if (search && !full.includes(search) && !m.member_code.toLowerCase().includes(search) && !m.phone.includes(search) && !(m.email || '').toLowerCase().includes(search)) {
+          return false;
+        }
+        return true;
+      });
+
+      document.getElementById('kpi-total-members').textContent = members.length;
+      document.getElementById('kpi-active-members').textContent = members.filter(m => m.status_code === 'ACTIVE' || m.status_code === 'EXPIRING_SOON').length;
+      document.getElementById('kpi-pending-members').textContent = members.filter(m => m.status_code === 'PENDING').length;
+
+      tbody.innerHTML = filtered.map(m => {
+        const fullName = formatFullName(m);
+        return `
+          <tr class="hover:bg-blue-50/40 group">
+            <!-- FIRST COLUMN: NAME + TRAILING KEBAB DROPDOWN (UD-015) -->
+            <td class="py-3.5 px-5">
+              <div class="flex items-center justify-between gap-3">
+                <div>
+                  <div class="font-bold text-[#0B0D11]">${fullName}</div>
+                  <div class="font-mono-num text-xs text-blue-600 font-semibold">${m.member_code}</div>
+                </div>
+                <div class="relative shrink-0">
+                  <button type="button" onclick="toggleKebab(event, 'mkebab-${m.id}')" title="Member actions"
+                    class="w-8 h-8 rounded-lg border border-transparent hover:border-gray-300 hover:bg-gray-100 flex items-center justify-center text-gray-500 hover:text-gray-900 transition">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+                      <circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/>
+                    </svg>
+                  </button>
+                  <div id="mkebab-${m.id}" class="kebab-dropdown hidden absolute right-0 mt-1.5 w-56 bg-white border border-gray-200 rounded-xl shadow-xl py-1.5 z-30 text-xs font-semibold">
+                    ${m.status_code === 'PENDING' ? `
+                    <button type="button" onclick="closeAllKebabs(); openApproveModal('${m.id}')" class="w-full px-3.5 py-2 text-left text-blue-700 bg-blue-50/60 hover:bg-blue-100 font-bold flex items-center gap-2">
+                      <span>✓ Approve Pending Request</span>
+                    </button>
+                    ` : ''}
+                    <button type="button" onclick="closeAllKebabs(); openSubscriptionDrawer('${m.id}')" class="w-full px-3.5 py-2 text-left text-gray-700 hover:bg-blue-50 hover:text-blue-700 flex items-center gap-2">
+                      <span>Enroll / Renew Plan</span>
+                    </button>
+                    ${(m.status_code === 'ACTIVE' || m.status_code === 'EXPIRING_SOON') ? `
+                    <button type="button" onclick="closeAllKebabs(); openFreezeModal('${m.id}')" class="w-full px-3.5 py-2 text-left text-amber-700 hover:bg-amber-50 flex items-center gap-2">
+                      <span>Freeze Membership</span>
+                    </button>
+                    ` : ''}
+                    ${m.status_code === 'FROZEN' ? `
+                    <button type="button" onclick="closeAllKebabs(); openUnfreezeModal('${m.id}')" class="w-full px-3.5 py-2 text-left text-emerald-700 hover:bg-emerald-50 flex items-center gap-2">
+                      <span>Unfreeze Membership</span>
+                    </button>
+                    ` : ''}
+                    <button type="button" onclick="closeAllKebabs(); openHistoryModal('${m.id}')" class="w-full px-3.5 py-2 text-left text-gray-700 hover:bg-blue-50 hover:text-blue-700 flex items-center gap-2">
+                      <span>View Subscription History</span>
+                    </button>
+                    <button type="button" onclick="closeAllKebabs(); openMemberDrawer('edit', '${m.id}')" class="w-full px-3.5 py-2 text-left text-gray-700 hover:bg-blue-50 hover:text-blue-700 flex items-center gap-2">
+                      <span>Edit Member Details</span>
+                    </button>
+                    ${canCancel && (m.status_code === 'ACTIVE' || m.status_code === 'FROZEN' || m.status_code === 'EXPIRING_SOON') ? `
+                    <div class="my-1 border-t border-gray-100"></div>
+                    <button type="button" onclick="closeAllKebabs(); openCancelSubModal('${m.id}')" class="w-full px-3.5 py-2 text-left text-rose-600 hover:bg-rose-50 flex items-center gap-2">
+                      <span>Cancel Membership</span>
+                    </button>
+                    ` : ''}
+                  </div>
+                </div>
+              </div>
+            </td>
+
+            <!-- CONTACT -->
+            <td class="py-3.5 px-4">
+              <div class="font-mono-num text-xs font-semibold text-gray-800">${m.phone}</div>
+              <div class="text-xs text-gray-500">${m.email || 'Walk-In (No Portal Login)'}</div>
+            </td>
+
+            <!-- CURRENT PLAN -->
+            <td class="py-3.5 px-4">
+              <div class="font-semibold text-[#0B0D11] text-xs">${m.plan_name}</div>
+            </td>
+
+            <!-- VALIDITY & DAYS LEFT -->
+            <td class="py-3.5 px-4">
+              <div class="font-mono-num text-xs font-bold text-[#0B0D11]">${m.days_left_label}</div>
+              <div class="text-[11px] text-gray-500">${m.validity_label}</div>
+            </td>
+
+            <!-- STATUS (Displays Reference Table description) -->
+            <td class="py-3.5 px-5 text-right">
+              ${getStatusBadgeHtml(m)}
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function switchWorkspace(ws) {
+      document.getElementById('workspace-backoffice').classList.toggle('hidden', ws !== 'backoffice');
+      document.getElementById('workspace-portal').classList.toggle('hidden', ws !== 'portal');
+      document.getElementById('tab-backoffice').className = ws === 'backoffice'
+        ? 'px-3.5 py-1.5 rounded-md text-xs font-semibold transition bg-blue-600 text-white'
+        : 'px-3.5 py-1.5 rounded-md text-xs font-semibold transition text-gray-300 hover:text-white';
+      document.getElementById('tab-portal').className = ws === 'portal'
+        ? 'px-3.5 py-1.5 rounded-md text-xs font-semibold transition bg-blue-600 text-white'
+        : 'px-3.5 py-1.5 rounded-md text-xs font-semibold transition text-gray-300 hover:text-white';
+    }
+
+    function setBackofficeRole(role) {
+      currentRole = role;
+      const pill = document.getElementById('sidebar-role-pill');
+      ['owner', 'admin', 'staff'].forEach(r => {
+        document.getElementById('btn-role-' + r).className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-100 text-gray-800 hover:bg-gray-200';
+      });
+      if (role === 'OWNER') {
+        document.getElementById('btn-role-owner').className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white';
+        pill.textContent = 'Gym Owner';
+      } else if (role === 'ADMIN') {
+        document.getElementById('btn-role-admin').className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-purple-600 text-white';
+        pill.textContent = 'Administrator';
+      } else {
+        document.getElementById('btn-role-staff').className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white';
+        pill.textContent = 'Front Desk Staff';
+      }
+      renderMembersTable();
+    }
+
+    function setMemberFilter(filter) {
+      memberFilter = filter;
+      ['ALL', 'PENDING', 'ACTIVE', 'EXPIRING_SOON', 'FROZEN', 'EXPIRED'].forEach(f => {
+        document.getElementById('mfilter-' + f).className = f === filter
+          ? 'px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[#0B0D11] text-white'
+          : 'px-2.5 py-1.5 rounded-lg text-xs font-bold bg-gray-100 text-gray-700 hover:bg-gray-200';
+      });
+      renderMembersTable();
+    }
+
+    function toggleMembersSkeleton() {
+      document.getElementById('members-table-wrapper').classList.toggle('hidden');
+      document.getElementById('members-skeleton').classList.toggle('hidden');
+    }
+
+    function toggleKebab(event, id) {
+      event.stopPropagation();
+      const el = document.getElementById(id);
+      const isHidden = el.classList.contains('hidden');
+      closeAllKebabs();
+      if (isHidden) el.classList.remove('hidden');
+    }
+
+    function closeAllKebabs() {
+      document.querySelectorAll('.kebab-dropdown').forEach(d => d.classList.add('hidden'));
+    }
+
+    document.addEventListener('click', () => closeAllKebabs());
+
+    function openMemberDrawer(mode, memberId = null) {
+      isMemberDrawerDirty = false;
+      setMemberDrawerError('clean');
+      const title = document.getElementById('member-drawer-title');
+      if (mode === 'edit' && memberId) {
+        const m = members.find(x => x.id === memberId);
+        if (m) {
+          title.textContent = `Edit Member Details — ${formatFullName(m)}`;
+          document.getElementById('mem-first-name').value = m.first_name;
+          document.getElementById('mem-middle-name').value = m.middle_name || '';
+          document.getElementById('mem-last-name').value = m.last_name;
+          document.getElementById('mem-phone').value = m.phone;
+          document.getElementById('mem-email').value = m.email || '';
+        }
+        backToMemberForm();
+      } else if (mode === 'review') {
+        title.textContent = 'Review & Confirm New Member';
+        document.getElementById('drawer-member').classList.remove('hidden');
+        proceedToMemberReview();
+        return;
+      } else {
+        title.textContent = 'Add Walk-In Member';
+        backToMemberForm();
+      }
+      document.getElementById('drawer-member').classList.remove('hidden');
+    }
+
+    function backToMemberForm() {
+      document.getElementById('member-drawer-step-1').classList.remove('hidden');
+      document.getElementById('member-drawer-step-2').classList.add('hidden');
+      document.getElementById('member-drawer-footer-1').classList.remove('hidden');
+      document.getElementById('member-drawer-footer-2').classList.add('hidden');
+      document.getElementById('member-drawer-step-pill').textContent = 'STEP 1 OF 2: DETAILS';
+      document.getElementById('member-drawer-subtitle').textContent =
+        'Enter member profile details and select an initial membership plan to review before activation.';
+    }
+
+    function togglePortalLoginFields() {
+      const checked = document.getElementById('toggle-portal-login').checked;
+      document.getElementById('portal-login-fields').classList.toggle('hidden', !checked);
+    }
+
+    function markMemberDrawerDirty() {
+      isMemberDrawerDirty = true;
+    }
+
+    function setMemberDrawerError(state) {
+      document.getElementById('err-mem-first').classList.toggle('hidden', state !== 'missing-names');
+      document.getElementById('err-mem-last').classList.toggle('hidden', state !== 'missing-names');
+      document.getElementById('err-mem-phone').classList.toggle('hidden', state !== 'missing-names');
+      document.getElementById('member-drawer-banner').classList.toggle('hidden', state !== 'duplicate-phone');
+      document.getElementById('err-mem-pass').classList.toggle('hidden', state !== 'weak-password');
+    }
+
+    function proceedToMemberReview() {
+      const first = (document.getElementById('mem-first-name').value || '').trim() || 'Carlos';
+      const middle = (document.getElementById('mem-middle-name').value || '').trim();
+      const last = (document.getElementById('mem-last-name').value || '').trim() || 'Soriano';
+      const phone = (document.getElementById('mem-phone').value || '').trim() || '09175509182';
+      const gender = document.getElementById('mem-gender').value || 'Male';
+      const dob = document.getElementById('mem-birthdate').value || '1996-08-20';
+      const createLogin = document.getElementById('toggle-portal-login').checked;
+      const email = createLogin ? ((document.getElementById('mem-email').value || '').trim() || 'carlos.soriano@gmail.com') : '';
+      const planRaw = (document.getElementById('mem-initial-plan').value || '30|Month Access|1500').split('|');
+      const planDays = parseInt(planRaw[0], 10);
+      const planName = planRaw[1];
+      const planPrice = parseFloat(planRaw[2]);
+
+      const fullName = [first, middle, last].filter(Boolean).join(' ');
+      document.getElementById('rev-full-name').textContent = fullName;
+      document.getElementById('rev-name-parts').textContent = `First: ${first} • Middle: ${middle || '(None)'} • Last: ${last}`;
+      document.getElementById('rev-phone').textContent = phone;
+      document.getElementById('rev-gender-dob').textContent = `${gender} • ${dob}`;
+
+      const portalBadge = document.getElementById('rev-portal-account');
+      if (createLogin) {
+        portalBadge.textContent = `Enabled (${email})`;
+        portalBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800';
+      } else {
+        portalBadge.textContent = 'Walk-In Profile Only (No Portal Login)';
+        portalBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-gray-200 text-gray-700';
+      }
+
+      document.getElementById('rev-plan-name').textContent = planName;
+      if (planDays > 0) {
+        const net = (planPrice / 1.12).toFixed(2);
+        const vat = (planPrice - planPrice / 1.12).toFixed(2);
+        document.getElementById('rev-plan-duration').textContent = `${planDays} ${planDays === 1 ? 'Day' : 'Days'} Validity`;
+        document.getElementById('rev-plan-price').textContent = '₱' + Number(planPrice).toLocaleString('en-PH', { minimumFractionDigits: 2 });
+        document.getElementById('rev-validity-dates').textContent = `Nov 22, 2026 → +${planDays} Days`;
+        document.getElementById('rev-status-badge').textContent = 'Activates Immediately';
+        document.getElementById('rev-vat-net').textContent = '₱' + Number(net).toLocaleString('en-PH', { minimumFractionDigits: 2 });
+        document.getElementById('rev-vat-tax').textContent = '₱' + Number(vat).toLocaleString('en-PH', { minimumFractionDigits: 2 });
+        document.getElementById('rev-vat-gross').textContent = '₱' + Number(planPrice).toLocaleString('en-PH', { minimumFractionDigits: 2 });
+        document.getElementById('rev-vat-grid').classList.remove('hidden');
+      } else {
+        document.getElementById('rev-plan-duration').textContent = 'No Initial Plan Selected';
+        document.getElementById('rev-plan-price').textContent = '₱0.00';
+        document.getElementById('rev-validity-dates').textContent = 'Can Enroll Later';
+        document.getElementById('rev-status-badge').textContent = 'Profile Only';
+        document.getElementById('rev-vat-grid').classList.add('hidden');
+      }
+
+      document.getElementById('member-drawer-step-1').classList.add('hidden');
+      document.getElementById('member-drawer-step-2').classList.remove('hidden');
+      document.getElementById('member-drawer-footer-1').classList.add('hidden');
+      document.getElementById('member-drawer-footer-2').classList.remove('hidden');
+      document.getElementById('member-drawer-step-pill').textContent = 'STEP 2 OF 2: REVIEW & CONFIRM';
+      document.getElementById('member-drawer-subtitle').textContent =
+        'Review all member and subscription details below before confirming and activating.';
+    }
+
+    function confirmAndActivateNewMember() {
+      const first = (document.getElementById('mem-first-name').value || '').trim() || 'Carlos';
+      const middle = (document.getElementById('mem-middle-name').value || '').trim();
+      const last = (document.getElementById('mem-last-name').value || '').trim() || 'Soriano';
+      const phone = (document.getElementById('mem-phone').value || '').trim() || '09175509182';
+      const createLogin = document.getElementById('toggle-portal-login').checked;
+      const email = createLogin ? ((document.getElementById('mem-email').value || '').trim() || 'carlos.soriano@gmail.com') : '';
+      const planRaw = (document.getElementById('mem-initial-plan').value || '30|Month Access|1500').split('|');
+      const planDays = parseInt(planRaw[0], 10);
+      const planName = planRaw[1];
+
+      const newId = 'mem-' + Date.now();
+      const code = `MEM-2026-000${members.length + 1}`;
+      const hasPlan = planDays > 0;
+
+      const newMember = {
+        id: newId,
+        member_code: code,
+        first_name: first,
+        middle_name: middle,
+        last_name: last,
+        phone,
+        email,
+        plan_name: hasPlan ? `${planName} (${planDays} ${planDays === 1 ? 'Day' : 'Days'})` : 'No Active Plan',
+        validity_label: hasPlan ? 'Nov 22, 2026 → Active Validity' : 'Not Enrolled Yet',
+        days_left_label: hasPlan ? `${planDays} ${planDays === 1 ? 'Day' : 'Days'} Left` : '0 Days Left',
+        status_code: hasPlan ? 'ACTIVE' : 'CANCELLED',
+        status_description: hasPlan ? 'Active' : 'No Plan'
+      };
+      members.unshift(newMember);
+      closeMemberDrawerForce();
+      renderMembersTable();
+
+      showToast('success', hasPlan
+        ? `Confirmed & activated! ${formatFullName(newMember)} (${code}) is now Active on '${planName}'.`
+        : `Member profile confirmed for ${formatFullName(newMember)} (${code}).`);
+    }
+
+    function attemptCloseMemberDrawer() {
+      if (isMemberDrawerDirty) {
+        openModal('modal-dirty');
+      } else {
+        closeMemberDrawerForce();
+      }
+    }
+
+    function closeMemberDrawerForce() {
+      isMemberDrawerDirty = false;
+      document.getElementById('drawer-member').classList.add('hidden');
+    }
+
+    function openSubscriptionDrawer(memberId) {
+      activeTargetMemberId = memberId;
+      const m = members.find(x => x.id === memberId) || members[0];
+      document.getElementById('sub-member-name').textContent = formatFullName(m);
+      document.getElementById('sub-member-code').textContent = m.member_code;
+      document.getElementById('sub-member-current-badge').textContent = m.status_description;
+      updateSubscriptionStackPreview();
+      document.getElementById('drawer-subscription').classList.remove('hidden');
+    }
+
+    function updateSubscriptionStackPreview() {
+      const val = document.getElementById('sub-plan-select').value.split('|');
+      const days = parseInt(val[0], 10);
+      const name = val[1];
+      const price = parseFloat(val[2]);
+      const net = (price / 1.12).toFixed(2);
+      const vat = (price - price / 1.12).toFixed(2);
+
+      document.getElementById('sub-vat-net').textContent = '₱' + Number(net).toLocaleString('en-PH', { minimumFractionDigits: 2 });
+      document.getElementById('sub-vat-tax').textContent = '₱' + Number(vat).toLocaleString('en-PH', { minimumFractionDigits: 2 });
+      document.getElementById('sub-vat-gross').textContent = '₱' + Number(price).toLocaleString('en-PH', { minimumFractionDigits: 2 });
+      document.getElementById('sub-stack-explanation').innerHTML =
+        `Selected <strong>${name} (${days} Days)</strong>. If this member has remaining active days, the new ${days}-day duration stacks onto their current expiration date automatically so zero prepaid days are lost.`;
+    }
+
+    function confirmSubscriptionEnrollment() {
+      const val = document.getElementById('sub-plan-select').value.split('|');
+      const days = parseInt(val[0], 10);
+      const name = val[1];
+      const m = members.find(x => x.id === activeTargetMemberId);
+      if (m) {
+        m.plan_name = `${name} (${days} Days)`;
+        m.days_left_label = `${days} Days Left (Stacked)`;
+        m.validity_label = 'Nov 22, 2026 → Stacked Validity';
+        m.status_code = 'ACTIVE';
+        m.status_description = 'Active';
+        showToast('success', `Enrolled ${formatFullName(m)} in '${name}'. Membership is now Active!`);
+      }
+      closeModal('drawer-subscription');
+      renderMembersTable();
+    }
+
+    function openFreezeModal(memberId) {
+      activeTargetMemberId = memberId;
+      const m = members.find(x => x.id === memberId) || members[0];
+      document.getElementById('freeze-member-name').textContent = formatFullName(m);
+      openModal('modal-freeze');
+    }
+
+    function confirmFreezeMember() {
+      const reasonCode = document.getElementById('freeze-reason-select').value;
+      const reasonDesc = FREEZE_REASON_DESCRIPTIONS[reasonCode];
+      const m = members.find(x => x.id === activeTargetMemberId);
+      if (m) {
+        m.status_code = 'FROZEN';
+        m.status_description = 'Frozen';
+        m.validity_label = `Hold: ${reasonDesc}`;
+        m.freeze_reason_description = reasonDesc;
+        showToast('warning', `Membership for ${formatFullName(m)} is now Frozen (${reasonDesc}).`);
+      }
+      closeModal('modal-freeze');
+      renderMembersTable();
+    }
+
+    function openUnfreezeModal(memberId) {
+      activeTargetMemberId = memberId;
+      const m = members.find(x => x.id === memberId) || members[3];
+      document.getElementById('unfreeze-member-name').textContent = formatFullName(m);
+      document.getElementById('unfreeze-reason-label').textContent = m.freeze_reason_description || 'Medical or Injury Recovery';
+      openModal('modal-unfreeze');
+    }
+
+    function confirmUnfreezeMember() {
+      const m = members.find(x => x.id === activeTargetMemberId);
+      if (m) {
+        m.status_code = 'ACTIVE';
+        m.status_description = 'Active';
+        m.validity_label = 'Extended to Dec 10, 2026 (+5 Days)';
+        m.days_left_label = '18 Days Left';
+        showToast('success', `Membership unfrozen for ${formatFullName(m)}! Expiration date extended by 5 days.`);
+      }
+      closeModal('modal-unfreeze');
+      renderMembersTable();
+    }
+
+    function openApproveModal(memberId) {
+      activeTargetMemberId = memberId;
+      const m = members.find(x => x.id === memberId) || members[1];
+      document.getElementById('approve-member-name').textContent = formatFullName(m);
+      openModal('modal-approve');
+    }
+
+    function confirmApprovePending() {
+      const m = members.find(x => x.id === activeTargetMemberId);
+      if (m) {
+        m.plan_name = '90-Days Access (90 Days)';
+        m.validity_label = 'Nov 22, 2026 → Feb 19, 2027';
+        m.days_left_label = '90 Days Left';
+        m.status_code = 'ACTIVE';
+        m.status_description = 'Active';
+        showToast('success', `Approved '90-Days Access' for ${formatFullName(m)}. Membership is now Active!`);
+      }
+      closeModal('modal-approve');
+      renderMembersTable();
+    }
+
+    function openCancelSubModal(memberId) {
+      activeTargetMemberId = memberId;
+      const m = members.find(x => x.id === memberId) || members[0];
+      document.getElementById('cancel-member-name').textContent = formatFullName(m);
+      document.getElementById('err-cancel-reason').classList.add('hidden');
+      openModal('modal-cancel-sub');
+    }
+
+    function confirmCancelSubscription() {
+      const reason = (document.getElementById('cancel-reason-input').value || '').trim();
+      if (reason.length < 5) {
+        document.getElementById('err-cancel-reason').classList.remove('hidden');
+        return;
+      }
+      const m = members.find(x => x.id === activeTargetMemberId);
+      if (m) {
+        m.status_code = 'CANCELLED';
+        m.status_description = 'Cancelled';
+        m.days_left_label = '0 Days Left';
+        showToast('warning', `Membership for ${formatFullName(m)} has been Cancelled.`);
+      }
+      closeModal('modal-cancel-sub');
+      renderMembersTable();
+    }
+
+    function openHistoryModal(memberId) {
+      const m = members.find(x => x.id === memberId) || members[0];
+      document.getElementById('history-member-name').textContent = formatFullName(m);
+      openModal('modal-history');
+    }
+
+    function setPortalState(state) {
+      const badge = document.getElementById('portal-status-badge');
+      const title = document.getElementById('portal-plan-title');
+      const validity = document.getElementById('portal-plan-validity');
+      const counter = document.getElementById('portal-days-counter');
+      const bar = document.getElementById('portal-progress-bar');
+      const pendingBanner = document.getElementById('portal-pending-banner');
+      const frozenBanner = document.getElementById('portal-frozen-banner');
+
+      pendingBanner.classList.add('hidden');
+      frozenBanner.classList.add('hidden');
+
+      if (state === 'ACTIVE') {
+        badge.textContent = 'Active';
+        badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-950 text-emerald-300 border border-emerald-700';
+        title.textContent = 'Month Access (30 Days)';
+        validity.textContent = 'Valid: Nov 16, 2026 → Dec 15, 2026';
+        counter.textContent = '24 of 30 Days Left';
+        bar.style.width = '80%';
+      } else if (state === 'PENDING') {
+        pendingBanner.classList.remove('hidden');
+        badge.textContent = 'Pending Approval';
+        badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-blue-950 text-blue-300 border border-blue-700';
+      } else if (state === 'EXPIRING_SOON') {
+        badge.textContent = 'Expiring Soon';
+        badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-amber-950 text-amber-300 border border-amber-700';
+        title.textContent = 'Week Access (7 Days)';
+        validity.textContent = 'Valid: Nov 18, 2026 → Nov 24, 2026';
+        counter.textContent = '2 of 7 Days Left';
+        bar.style.width = '25%';
+      } else if (state === 'FROZEN') {
+        frozenBanner.classList.remove('hidden');
+        badge.textContent = 'Frozen';
+        badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-amber-950 text-amber-300 border border-amber-700';
+        title.textContent = 'Month Access (Paused)';
+        validity.textContent = 'Hold Reason: Medical or Injury Recovery';
+        counter.textContent = '18 Days Preserved';
+        bar.style.width = '60%';
+      } else if (state === 'NO_PLAN') {
+        badge.textContent = 'No Active Plan';
+        badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-gray-800 text-gray-300 border border-gray-700';
+        title.textContent = 'No Active Membership Plan';
+        validity.textContent = 'Select a plan below to request activation at the front desk.';
+        counter.textContent = '0 Days Left';
+        bar.style.width = '0%';
+      }
+    }
+
+    function openRequestPlanModal(name, days, price) {
+      selectedPortalRequest = { name, days, price };
+      document.getElementById('req-plan-title').textContent = `${name} (${days} ${days === 1 ? 'Day' : 'Days'})`;
+      document.getElementById('req-plan-price').textContent = '₱' + Number(price).toLocaleString('en-PH', { minimumFractionDigits: 2 });
+      openModal('modal-request-plan');
+    }
+
+    function submitPortalPlanRequest() {
+      closeModal('modal-request-plan');
+      document.getElementById('portal-pending-plan-name').textContent =
+        `${selectedPortalRequest.name} (${selectedPortalRequest.days} Days — ₱${Number(selectedPortalRequest.price).toLocaleString('en-PH', { minimumFractionDigits: 2 })})`;
+      setPortalState('PENDING');
+      showToast('success', `Request submitted for '${selectedPortalRequest.name}'. The Gym Owner and Front Desk have been notified!`);
+    }
+
+    function cancelPortalPendingRequest() {
+      document.getElementById('portal-pending-banner').classList.add('hidden');
+      setPortalState('ACTIVE');
+      showToast('info', 'Your pending plan request has been cancelled.');
+    }
+
+    function togglePasswordVisibility(id) {
+      const el = document.getElementById(id);
+      el.type = el.type === 'password' ? 'text' : 'password';
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    function showToast(type, message) {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const styles = {
+        success: 'bg-[#0B0D11] border-l-4 border-emerald-500 text-white',
+        warning: 'bg-[#0B0D11] border-l-4 border-amber-500 text-white',
+        error:   'bg-[#0B0D11] border-l-4 border-rose-500 text-white',
+        info:    'bg-[#0B0D11] border-l-4 border-blue-500 text-white'
+      };
+      toast.className = `pointer-events-auto p-3.5 rounded-xl shadow-xl border border-gray-800 flex items-start justify-between gap-3 text-xs font-medium ${styles[type] || styles.info}`;
+      toast.innerHTML = `<span>${message}</span><button onclick="this.parentElement.remove()" class="text-gray-400 hover:text-white font-bold">✕</button>`;
+      container.appendChild(toast);
+      setTimeout(() => { if (toast.parentElement) toast.remove(); }, 4500);
+    }
+
+    // Initial render
+    renderMembersTable();
+  </script>
+</body>
+</html>
